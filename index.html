@@ -1,0 +1,548 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FLICK</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Jua&family=IBM+Plex+Sans+KR:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: 장난스럽고 따뜻한, 밤에 몰래 들여다보는 기분
+   IDEA: 커서가 손전등 — 360° 집 안을 둘러보며 비추고, 클릭하면 그 속으로 줌인
+   PICTURE: 4면 큐브로 이어 붙인 방 사진 + 빛 안에서만 보이는 SVG 단서 + 줌인 후 비밀 영상
+   COLOUR & TYPE: 깊은 갈색 밤 #140d08, 크림 #fff3df, 손전등 노랑 #ffd23f / Jua + IBM Plex Sans KR
+   LAYOUT: 꽉 찬 무대, 위 로고·소리, 아래 방향·시간·스위치 컨트롤 */
+:root{color-scheme:dark;--bg:#140d08;--ink:#fff3df;--acc:#ffd23f;--pill:rgba(20,13,8,.72);--line:rgba(255,243,223,.18)}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "IBM Plex Sans KR",system-ui,sans-serif;overflow:hidden;-webkit-user-select:none;user-select:none}
+button{font:inherit;color:inherit;cursor:pointer}
+#stage{position:fixed;inset:0;overflow:hidden;cursor:none;touch-action:none;--x:50vw;--y:50vh;--r:0px;--dk:6,4,10;--da:.9}
+#scene{position:absolute;inset:0;transform-origin:0 0;will-change:transform}
+#vidLayer{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+@property --fe{syntax:'<percentage>';inherits:false;initial-value:0%}
+.media{position:absolute;object-fit:cover;background:#000;--fe:0%;-webkit-mask-image:linear-gradient(90deg,transparent,#000 var(--fe),#000 calc(100% - var(--fe)),transparent),linear-gradient(180deg,transparent,#000 var(--fe),#000 calc(100% - var(--fe)),transparent);-webkit-mask-composite:source-in;mask-image:linear-gradient(90deg,transparent,#000 var(--fe),#000 calc(100% - var(--fe)),transparent),linear-gradient(180deg,transparent,#000 var(--fe),#000 calc(100% - var(--fe)),transparent);mask-composite:intersect}
+.media.pv{background:radial-gradient(circle at 50% 45%,#2a2140,#0d0a14 75%);display:grid;place-items:center}
+.media.pv svg{width:80%;height:auto;max-height:80%}
+
+.view{position:absolute;inset:0;overflow:hidden}
+.pl{position:absolute;left:0;top:0;transform-origin:0 0;will-change:transform}
+.pl svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none}
+#vA canvas{display:block;width:100%;height:100%}
+#vA{transition:filter 1.2s ease;background:#1a120c}
+#vL{mix-blend-mode:screen;transition:opacity .5s;pointer-events:none}
+#vig{position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse 75% 70% at 50% 50%,rgba(10,5,2,0) 60%,rgba(10,5,2,.45) 100%)}
+#tint,#dark,#glow{position:absolute;inset:0;pointer-events:none;display:none}
+.nogl #tint,.nogl #dark,.nogl #glow{display:block}
+#tint{transition:background 1.2s ease}
+.lamp{position:absolute;border-radius:50%;transform:translate(-50%,-50%);background:radial-gradient(circle,rgba(255,214,140,.95) 0,rgba(255,170,70,.45) 30%,rgba(255,140,40,0) 70%)}
+#dark{background:radial-gradient(circle var(--r) at var(--x) var(--y),rgba(var(--dk),0) 0%,rgba(var(--dk),0) 38%,rgba(var(--dk),calc(var(--da)*.55)) 72%,rgba(var(--dk),var(--da)) 100%);transition:opacity .45s}
+#glow{mix-blend-mode:screen;background:radial-gradient(circle var(--r) at var(--x) var(--y),rgba(255,236,180,.22) 0%,rgba(255,220,150,.08) 55%,rgba(255,220,150,0) 80%)}
+#vB{pointer-events:none;transition:opacity .5s}
+.c3v{position:absolute;left:0;top:0;overflow:hidden;pointer-events:none}
+.c3c{position:absolute;left:0;top:0;transform-style:preserve-3d;pointer-events:none}
+.c3c>.pl{transform-origin:50% 50%;backface-visibility:hidden;-webkit-backface-visibility:hidden;will-change:auto}
+#port{position:absolute;left:0;top:0;border-radius:50%;overflow:hidden;-webkit-mask-image:radial-gradient(circle closest-side,#000 51%,transparent 100%);mask-image:radial-gradient(circle closest-side,#000 51%,transparent 100%);transition:opacity .35s;will-change:transform}
+#portIn{position:absolute;left:0;top:0;width:100vw;height:100vh;will-change:transform}
+#portIn .hot{pointer-events:auto}
+#vB svg{position:absolute;overflow:visible;pointer-events:none}
+.hot{position:absolute;background:none;border:0;padding:0;cursor:none;border-radius:12px}
+.hot:focus-visible{outline:2px dashed var(--acc);outline-offset:4px}
+#cur{position:absolute;left:0;top:0;width:14px;height:14px;margin:-7px 0 0 -7px;border-radius:50%;border:2px solid var(--acc);pointer-events:none;box-shadow:0 0 12px var(--acc);transition:opacity .2s,background .2s;will-change:transform}
+#cur.off{opacity:.45;border-color:var(--ink);box-shadow:none}
+#cur.hov{background:rgba(255,210,63,.25)}
+#cur.lmp{background:rgba(255,236,190,.55);box-shadow:0 0 18px #ffe7b0}
+.lsw{position:absolute;left:30%;top:30%;width:40%;height:40%;border-radius:50%;border:0;padding:0;background:none;cursor:none;pointer-events:auto}
+.lsw:focus-visible{outline:2px dashed var(--acc);outline-offset:3px}
+.pl .lamp{transition:opacity .45s}
+/* UI */
+.ui{position:fixed;z-index:5;display:flex;gap:10px;align-items:center;transition:opacity .5s}
+body.in-secret .ui,body.in-secret #hint{opacity:0!important;pointer-events:none}
+#top{top:16px;left:16px;right:16px;justify-content:space-between;pointer-events:none}
+#top>*{pointer-events:auto}
+.logo{font:32px/1 Jua,sans-serif;letter-spacing:.03em;text-shadow:0 2px 12px rgba(0,0,0,.5)}
+.pill{background:var(--pill);border:1px solid var(--line);border-radius:999px;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+.ib{min-width:44px;height:44px;border:1px solid var(--line);background:var(--pill);border-radius:999px;display:grid;place-items:center;padding:0 14px;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+.ib:focus-visible,.seg button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+#bot{bottom:16px;left:16px;right:16px;justify-content:space-between;flex-wrap:wrap}
+.seg{display:flex;padding:4px;gap:2px;align-items:center}
+.seg button{border:0;background:none;padding:0 14px;height:38px;border-radius:999px;font:16px Jua,sans-serif;white-space:nowrap;transition:background .2s,color .2s}
+.seg button[aria-pressed=true]{background:var(--ink);color:#1a120c}
+.seg button:hover:not([aria-pressed=true]){background:rgba(255,243,223,.12)}
+.seg .ar{padding:0 10px;font-size:18px}
+.seg .lbl{font-size:13px;opacity:.7;padding:0 6px 0 10px}
+.sw{display:flex;gap:8px}
+.sw .ib{font:16px Jua,sans-serif;gap:8px;display:flex;align-items:center}
+.sw .ib[aria-pressed=true]{background:var(--acc);color:#1a120c;border-color:var(--acc)}
+.sw svg{width:20px;height:20px}
+#hint{position:fixed;z-index:4;left:50%;bottom:86px;transform:translateX(-50%);font-size:14px;opacity:0;text-align:center;pointer-events:none;text-shadow:0 1px 8px #000;transition:opacity .6s;padding:0 16px;width:max-content;max-width:100%}
+/* secret */
+#secret{position:fixed;inset:0;z-index:9;pointer-events:none}
+#secret.show{pointer-events:auto}
+#secret .media{inset:0;width:100%!important;height:100%!important;left:0!important;top:0!important}
+#back{opacity:0;transform:translateY(-6px);transition:opacity .4s,transform .4s}
+#secret.show #back{opacity:1;transform:none}
+#back{position:absolute;top:16px;left:16px;height:44px;padding:0 18px;border-radius:999px;border:1px solid var(--line);background:var(--pill);font:16px Jua,sans-serif;display:flex;gap:8px;align-items:center;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+#back:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+/* intro */
+#intro{position:fixed;inset:0;z-index:10;background:#0b0704;display:grid;place-items:center;text-align:center;cursor:none;transition:opacity .8s;overflow:hidden}
+#intro.gone{opacity:0;pointer-events:none}
+#intro .ttl{font:clamp(72px,16vw,210px)/.9 Jua,sans-serif;color:#2a1d12;position:relative;letter-spacing:.02em}
+#intro .ttl i{font-style:normal;position:absolute;inset:0;color:var(--acc);-webkit-mask-image:radial-gradient(circle 170px at var(--mx,50%) var(--my,50%),#000 30%,transparent 75%);mask-image:radial-gradient(circle 170px at var(--mx,50%) var(--my,50%),#000 30%,transparent 75%)}
+#intro p{margin:14px auto 26px;font-size:17px;opacity:.85;max-width:30em;padding:0 20px}
+#enter{height:56px;padding:0 30px;border-radius:999px;border:2px solid var(--acc);background:none;color:var(--acc);font:20px Jua,sans-serif;cursor:none;transition:background .2s,color .2s}
+#enter:hover,#enter:focus-visible{background:var(--acc);color:#1a120c;outline:none}
+#enter:disabled{opacity:.5}
+#icur{position:fixed;width:340px;height:340px;margin:-170px 0 0 -170px;border-radius:50%;pointer-events:none;background:radial-gradient(circle,rgba(255,220,150,.13),rgba(255,220,150,0) 65%)}
+@media (max-width:760px){
+ #bot{flex-direction:column;align-items:stretch;gap:8px}
+ .seg{justify-content:space-between}.seg button{flex:1;padding:0 6px;font-size:15px}
+ .sw{justify-content:center}
+ .logo{font-size:26px}
+ #hint{bottom:auto;top:72px}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div id="intro">
+  <div id="icur"></div>
+  <div>
+    <div class="ttl" aria-label="FLICK">FLICK<i aria-hidden="true">FLICK</i></div>
+    <p>불 꺼진 집, 손전등을 비추면 가구 속 숨겨진 세상이 보여요. 마우스가 곧 손전등이에요.</p>
+    <button id="enter" disabled>불러오는 중 0%</button>
+  </div>
+</div>
+
+<div id="stage" aria-label="360도 집 안 공간. 드래그해서 둘러보고, 손전등으로 비춰 클릭하면 그 속으로 들어가요.">
+  <div id="scene">
+    <div class="view" id="vA"></div>
+    <div id="vig"></div>
+    <div id="tint"></div>
+    <div class="view" id="vL"></div>
+    <div id="dark"></div>
+    <div id="glow"></div>
+    <div class="view" id="vB"><div id="port"><div id="portIn"></div></div></div>
+    <div id="vidLayer"></div>
+  </div>
+  <div id="cur"></div>
+</div>
+
+<div class="ui" id="top">
+  <div class="logo">FLICK</div>
+  <button class="ib" id="snd" aria-pressed="true" aria-label="소리 켜기/끄기"></button>
+</div>
+
+<div id="hint">드래그해서 둘러보기 · 방 안의 조명을 클릭하면 불이 켜져요 · 빈 곳을 클릭하면 손전등 ON/OFF · 빛으로 비춘 가구를 클릭하면 그 속으로</div>
+
+<div class="ui" id="bot">
+  <div class="seg pill" id="rooms" role="group" aria-label="방향"></div>
+  <div class="seg pill" id="times" role="group" aria-label="시간대"></div>
+</div>
+
+<div id="secret" role="dialog" aria-modal="true" aria-label="비밀 장면">
+    <button id="back"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>돌아가기</button>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+{
+const $=s=>document.querySelector(s);
+/* ---------- 데이터: 360° 파노라마 2곳(자리) ---------- */
+const ROOMS=['거실','침실','다이닝','주방'];
+/* r: 파노라마(1774×887) 위 영역 [x1,y1,x2,y2] · rooms: 각 공간을 정면으로 볼 때의 가로 위치(0~1) */
+const SPOTS=[
+ {name:'소파',src:'img/sphere1.jpg',hi:'img/sphere1_hi.jpg',rooms:[.598,.75,.10,.265],
+  lamps:[[906,452,40],[812,462,16],[1176,370,22],[1228,466,22],[1422,466,22],[1693,515,30],[258,468,22],[425,437,40]],
+  /* tm: 0=낮, 1=밤 — 같은 가구도 시간대마다 다른 비밀, 어떤 가구는 한쪽 시간대에만 비밀이 있음 */
+  hots:[
+   {tm:0,r:[792,472,940,570],s:'notes',t:'음반들의 오후 공연'},
+   {tm:0,r:[995,432,1122,505],s:'ocean',t:'꺼진 TV 속 바다'},
+   {tm:0,r:[718,398,800,560],s:'butterflies',t:'잎사귀 나비 정원'},
+   {tm:0,r:[790,612,1110,770],s:'pond',t:'티 테이블 호수'},
+   {tm:0,r:[890,436,924,470],s:'sun',t:'조명 속 작은 해'},
+   {tm:0,r:[1250,458,1420,560],s:'climb',t:'이불 산 등반대',v:'video/bed.mp4'},
+   {tm:0,r:[1495,378,1575,470],s:'clouds',t:'창밖 구름 공장'},
+   {tm:0,r:[1466,488,1553,545],s:'forest',t:'서랍장 속 작은 숲'},
+   {tm:0,r:[148,442,215,505],s:'bees',t:'꽃병 속 꿀벌 파티'},
+   {tm:0,r:[194,500,234,518],s:'swim',t:'머그잔 온천'},
+   {tm:0,r:[278,405,342,548],s:'penguins',t:'냉장고 속 펭귄 스케이트장'},
+   {tm:0,r:[5,485,72,552],s:'books',t:'날아오르는 책들'},
+   {tm:0,r:[38,382,150,440],s:'shadows',t:'벽 위 그림자 극장'},
+   {tm:0,r:[350,440,388,486],s:'clouds',t:'구름 공장'}
+  ]},
+ /* 밤: 낮과 똑같은 구도(소파 앞)의 밤 파노라마 — 시간대를 바꾸면 같은 자리에서 그대로 밤으로 바뀜 */
+ {name:'밤',src:'img/night.jpg',hi:'img/night_hi.jpg',rooms:[.598,.75,.10,.265],
+  lamps:[[906,452,40],[812,462,16],[1176,370,22],[1228,466,22],[1422,466,22],[1693,515,30],[258,468,22],[425,437,40]],
+  hots:[
+   {tm:1,r:[792,472,940,570],s:'stars',t:'레코드판 별똥별'},
+   {tm:1,r:[995,432,1122,505],s:'window',t:'TV 속 밤하늘 고래'},
+   {tm:1,r:[718,398,800,560],s:'fireflies',t:'반딧불 마을'},
+   {tm:1,r:[790,612,1110,770],s:'camp',t:'티 테이블 캠핑장'},
+   {tm:1,r:[890,436,924,470],s:'moon',t:'조명 속 작은 달'},
+   {tm:1,r:[1250,458,1420,560],s:'sheep',t:'양 세는 침대'},
+   {tm:1,r:[1495,378,1575,470],s:'snow',t:'창밖 첫눈 마을'},
+   {tm:1,r:[1555,495,1660,615],s:'ghost',t:'안락의자 단골손님'},
+   {tm:1,r:[148,442,215,505],s:'bloom',t:'밤에만 피는 빛 꽃'},
+   {tm:1,r:[345,372,592,432],s:'eyes',t:'찬장 속 눈동자들'},
+   {tm:1,r:[530,440,570,480],s:'galaxy',t:'냄비 속 은하수'},
+   {tm:1,r:[622,480,654,536],s:'sock',t:'빨래 바구니 양말 괴물'}
+  ]}
+];
+
+const TIMES=[
+ {g:[1,1,1,[1,1,1],0],n:'낮',f:'none',t:'linear-gradient(180deg,rgba(255,150,80,.08),rgba(255,120,60,.05))',b:'soft-light',dk:'10,5,4',da:.88,lamp:.7},
+ {g:[1.02,.72,.85,[.8,.86,1.12],.75],n:'밤',f:'brightness(.42) saturate(.65) hue-rotate(-12deg) contrast(1.05)',t:'linear-gradient(180deg,rgba(18,28,82,.7),rgba(10,14,48,.62))',b:'multiply',dk:'8,10,26',da:.88,lamp:1}
+];
+/* ---------- SVG 단서 장면 ---------- */
+let uid=0;
+const rnd=(a,b)=>a+Math.random()*(b-a);
+const at=(vals,dur,beg=0,attr='translate')=>`<animateTransform attributeName="transform" type="${attr}" values="${vals}" dur="${dur}s" begin="${-beg}s" repeatCount="indefinite"/>`;
+const an=(a,vals,dur,beg=0)=>`<animate attributeName="${a}" values="${vals}" dur="${dur}s" begin="${-beg}s" repeatCount="indefinite"/>`;
+const eye=(x,y,r)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="#fff"/><circle cx="${x+r*.25}" cy="${y+r*.15}" r="${r*.5}" fill="#1a120c"/>`;
+const S={
+notes(W,H,s){let o='';const c=['#ff6b4a','#ffd23f','#6bc6ff'];
+ for(let i=0;i<3;i++){const x=W*(.22+.28*i),y=H*.55,r=s*.17;
+  o+=`<g>${at(`0 0;0 ${-s*.16};0 0`,.9,i*.3)}<g>${at(`0 ${x} ${y};360 ${x} ${y}`,3,0,'rotate')}<circle cx="${x}" cy="${y}" r="${r}" fill="#1a120c" stroke="#ffcf6b" stroke-width="${r*.06}"/><circle cx="${x}" cy="${y}" r="${r*.62}" fill="none" stroke="#3a2a20" stroke-width="${r*.04}"/><circle cx="${x}" cy="${y}" r="${r*.32}" fill="${c[i]}"/></g>${eye(x-r*.35,y-r*.42,r*.16)}${eye(x+r*.35,y-r*.42,r*.16)}<path d="M${x-r*.25} ${y+r*.45} q${r*.25} ${r*.25} ${r*.5} 0" stroke="#fff" stroke-width="${r*.08}" fill="none" stroke-linecap="round"/></g>`}
+ for(let i=0;i<7;i++){const x=rnd(.1,.9)*W;o+=`<text x="${x}" y="${H*.55}" font-size="${s*.2}" fill="#ffe27a" font-family="serif">${i%2?'♪':'♫'}${at(`0 0;${rnd(-1,1)*s*.15} ${-H*.6}`,2.6,i*.37)}${an('opacity','0;1;0',2.6,i*.37)}</text>`}
+ return o},
+ocean(W,H,s){const g='o'+uid;return `<defs><linearGradient id="${g}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2aa6d6"/><stop offset="1" stop-color="#0a2c5a"/></linearGradient><clipPath id="c${g}"><rect width="${W}" height="${H}" rx="6"/></clipPath></defs><g clip-path="url(#c${g})"><rect width="${W}" height="${H}" fill="url(#${g})" opacity=".95"/>
+ <path d="M0 ${H*.22} q${W/8} ${-H*.06} ${W/4} 0 t${W/4} 0 t${W/4} 0 t${W/4} 0 t${W/4} 0 v${-H} h${-W*1.25}z" fill="#bfeaff" opacity=".35">${at(`0 0;${-W/2} 0`,4)}</path>
+ <g>${at(`${-W*.35} ${H*.6};${W*1.35} ${H*.5};${-W*.35} ${H*.6}`,14)}<g>${at(`0 0;0 ${-s*.05};0 0`,2)}<ellipse rx="${s*.3}" ry="${s*.15}" fill="#8fd0ef"/><ellipse cy="${s*.05}" rx="${s*.24}" ry="${s*.08}" fill="#e6f7ff"/><path d="M${-s*.28} 0 l${-s*.16} ${-s*.12} l${s*.04} ${s*.12} l${-s*.04} ${s*.12}z" fill="#8fd0ef"/><circle cx="${s*.16}" cy="${-s*.03}" r="${s*.025}" fill="#0a2c5a"/><path d="M${s*.05} ${-s*.15} q0 ${-s*.12} ${-s*.06} ${-s*.18} M${s*.05} ${-s*.15} q0 ${-s*.12} ${s*.06} ${-s*.18}" stroke="#e6f7ff" stroke-width="${s*.02}" fill="none">${an('opacity','0;1;0',1.6)}</path></g></g>
+ ${[...Array(9)].map((_,i)=>`<circle cx="${rnd(.05,.95)*W}" cy="${H}" r="${rnd(.01,.03)*s}" fill="none" stroke="#e6f7ff" stroke-width="1.5">${at(`0 0;0 ${-H*1.1}`,rnd(3,6),i*.6)}</circle>`).join('')}</g>`},
+fireflies(W,H,s){let o=`<g transform="translate(${W*.53} ${H*.93})"><path d="M${-s*.06} 0 v${-s*.09} a${s*.06} ${s*.06} 0 0 1 ${s*.12} 0 v${s*.09}z" fill="#5a3518" stroke="#ffd28a" stroke-width="1.5"/><rect x="${-s*.04}" y="${-s*.1}" width="${s*.08}" height="${s*.1}" fill="#ffc94d">${an('opacity','.5;1;.6;1',2)}</rect><circle cx="${s*.025}" cy="${-s*.04}" r="${s*.008}" fill="#5a3518"/></g>`;
+ for(let i=0;i<16;i++){const x=rnd(.1,.9)*W,y=rnd(.08,.85)*H,d=s*.12;o+=`<circle cx="${x}" cy="${y}" r="${s*.018}" fill="#fff7a8" filter="url(#gl${uid})">${at(`0 0;${rnd(-d,d)} ${rnd(-d,d)};${rnd(-d,d)} ${rnd(-d,d)};0 0`,rnd(3,6),i*.4)}${an('opacity','.2;1;.3;1;.2',rnd(1.5,3),i*.3)}</circle>`}
+ return o},
+pond(W,H,s){const cx=W/2,cy=H*.5,rx=W*.4,ry=H*.36;let o=`<ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}" fill="#6fc3e0" opacity=".55" stroke="#d6f3ff" stroke-width="2"/><ellipse cx="${cx}" cy="${cy}" rx="${rx*.6}" ry="${ry*.55}" fill="none" stroke="#e6f7ff" stroke-width="1.5" opacity=".6">${an('rx',`${rx*.3};${rx*.9}`,3)}${an('ry',`${ry*.25};${ry*.85}`,3)}${an('opacity','.8;0',3)}</ellipse>`;
+ const p=`M${cx-rx*.72} ${cy} a${rx*.72} ${ry*.7} 0 1 0 ${rx*1.44} 0 a${rx*.72} ${ry*.7} 0 1 0 ${-rx*1.44} 0`;
+ ['#fff3df','#ffd23f','#ff8a6b'].forEach((c,i)=>{o+=`<g><animateMotion path="${p}" dur="10s" begin="${-i*3.3}s" repeatCount="indefinite"/><path d="M${-s*.08} 0 h${s*.16} l${-s*.03} ${s*.04} h${-s*.1}z" fill="#fff"/><path d="M0 ${-s*.01} v${-s*.11} l${s*.07} ${s*.09}z" fill="${c}"/></g>`});return o},
+moon(W,H,s){const m='m'+uid;return `<defs><mask id="${m}"><rect width="${W}" height="${H}" fill="#fff"/><circle cx="${W*.62}" cy="${H*.42}" r="${s*.3}" fill="#000"/></mask></defs><g>${at(`0 0;0 ${-s*.04};0 0`,3)}<circle cx="${W*.48}" cy="${H*.5}" r="${s*.34}" fill="#fff6c8" mask="url(#${m})" filter="url(#gl${uid})"/><g transform="translate(${W*.36} ${H*.24})"><ellipse rx="${s*.13}" ry="${s*.07}" fill="#2b1c12"/><circle cx="${s*.1}" cy="${-s*.04}" r="${s*.06}" fill="#2b1c12"/><path d="M${s*.06} ${-s*.08} l${s*.01} ${-s*.05} l${s*.03} ${s*.04}z M${s*.11} ${-s*.09} l${s*.03} ${-s*.05} l${s*.01} ${s*.05}z" fill="#2b1c12"/><path d="M${-s*.12} 0 q${-s*.1} ${-s*.1} ${-s*.02} ${-s*.12}" stroke="#2b1c12" stroke-width="${s*.03}" fill="none" stroke-linecap="round"/></g></g>
+ ${[0,1,2].map(i=>`<text x="${W*.55}" y="${H*.15}" font-size="${s*(.1+i*.03)}" fill="#fff3df" font-family="Jua">z${at(`0 0;${s*.25} ${-s*.4}`,2.4,i*.8)}${an('opacity','0;1;0',2.4,i*.8)}</text>`).join('')}`},
+bees(W,H,s){let o='';for(let i=0;i<5;i++){const r=rnd(.18,.4)*W,cx=W*.5,cy=H*.45;const p=`M${cx-r} ${cy} a${r} ${r*.55} 0 1 ${i%2} ${2*r} 0 a${r} ${r*.55} 0 1 ${i%2} ${-2*r} 0`;
+  o+=`<g><animateMotion path="${p}" dur="${rnd(2.5,4.5)}s" begin="${-i}s" repeatCount="indefinite"/><ellipse cx="${-s*.02}" cy="${-s*.05}" rx="${s*.04}" ry="${s*.03}" fill="#fff" opacity=".85">${an('ry',`${s*.03};${s*.008};${s*.03}`,.15)}</ellipse><ellipse rx="${s*.06}" ry="${s*.042}" fill="#ffd23f"/><path d="M${-s*.015} ${-s*.04} v${s*.08} M${s*.02} ${-s*.04} v${s*.08}" stroke="#1a120c" stroke-width="${s*.015}"/><circle cx="${s*.045}" cy="${-s*.01}" r="${s*.008}" fill="#1a120c"/></g>`}
+ for(let i=0;i<10;i++)o+=`<path d="M0 ${-s*.03} L${s*.008} 0 L0 ${s*.03} L${-s*.008} 0z M${-s*.03} 0 L0 ${s*.008} L${s*.03} 0 L0 ${-s*.008}z" fill="#fff6c8" transform="translate(${rnd(.05,.95)*W} ${rnd(.05,.9)*H})">${an('opacity','0;1;0',rnd(1,2.2),i*.3)}</path>`;return o},
+swim(W,H,s){let o='';[[.2,.75],[.82,.75]].forEach(([fx,fy],i)=>{const x=W*fx,y=H*fy;
+  for(let j=0;j<3;j++)o+=`<path d="M${x+(j-1)*s*.12} ${y-s*.1} q${s*.08} ${-s*.15} 0 ${-s*.3} t0 ${-s*.3}" stroke="#fff" stroke-width="${s*.03}" fill="none" stroke-linecap="round" opacity=".7">${at(`0 0;0 ${-s*.25}`,2.2,j*.7+i)}${an('opacity','0;.8;0',2.2,j*.7+i)}</path>`;
+  o+=`<g>${at(`${x} ${y};${x+s*.08} ${y-s*.03};${x} ${y}`,2,i)}<circle r="${s*.12}" fill="none" stroke="#ff6b4a" stroke-width="${s*.07}" stroke-dasharray="${s*.12} ${s*.08}"/><circle r="${s*.12}" fill="none" stroke="#fff" stroke-width="${s*.07}" stroke-dasharray="${s*.08} ${s*.12}" stroke-dashoffset="${s*.12}"/><circle cy="${-s*.15}" r="${s*.075}" fill="#ffd7b0"/><path d="M${-s*.08} ${-s*.2} q${s*.08} ${-s*.1} ${s*.16} 0" fill="#2b1c12"/></g>`});return o},
+penguins(W,H,s){let o=`<rect width="${W}" height="${H}" rx="8" fill="#cfefff" opacity=".85"/>`;[.32,.6,.88].forEach((fy,i)=>{const y=H*fy;o+=`<rect x="${W*.05}" y="${y}" width="${W*.9}" height="${s*.05}" rx="${s*.02}" fill="#eafaff"/>
+  <g>${at(`${W*.2} ${y};${W*.8} ${y};${W*.2} ${y}`,rnd(3,5),i)}<g>${at(`-8;8;-8`,.6,0,'rotate')}<ellipse cy="${-s*.17}" rx="${s*.12}" ry="${s*.17}" fill="#1a1d2a"/><ellipse cy="${-s*.13}" rx="${s*.075}" ry="${s*.12}" fill="#fff"/>${eye(-s*.04,-s*.26,s*.025)}${eye(s*.04,-s*.26,s*.025)}<path d="M${-s*.025} ${-s*.22} h${s*.05} l${-s*.025} ${s*.035}z" fill="#ff9a3c"/></g></g>`});
+ for(let i=0;i<14;i++)o+=`<circle cx="${rnd(0,1)*W}" cy="0" r="${rnd(.01,.022)*s}" fill="#fff">${at(`0 0;${rnd(-1,1)*s*.1} ${H}`,rnd(3,6),i*.4)}</circle>`;return o},
+books(W,H,s){let o='';const c=['#ff6b4a','#6bc6ff','#ffd23f','#9bd36b','#f2a7d8'];for(let i=0;i<5;i++){const x=W*(.1+.18*i),y=H*rnd(.35,.75);
+  o+=`<g opacity="0"><animateMotion path="M${x} ${y} C${x+W*.2} ${y-H*.6} ${x+W*.5} ${y-H*.2} ${x+W*.75} ${-H*.7}" dur="4.5s" begin="${-i*.9}s" repeatCount="indefinite"/>${an('opacity','0;1;1;0',4.5,i*.9)}<g>${at('1 1;1 .3;1 1',.45,0,'scale')}<path d="M0 0 l${-s*.12} ${-s*.07} v${s*.12} l${s*.12} ${s*.05}z" fill="${c[i]}"/><path d="M0 0 l${s*.12} ${-s*.07} v${s*.12} l${-s*.12} ${s*.05}z" fill="${c[i]}" opacity=".8"/><path d="M0 0 l${-s*.09} ${-s*.05} M0 ${s*.03} l${-s*.09} ${-s*.05}" stroke="#fff" stroke-width="1"/></g></g>`}return o},
+shadows(W,H,s){const f='rgba(80,38,10,.55)';return `<g>${at(`${-W*.1} ${H*.8};${W*.25} ${H*.5};${W*.5} ${H*.8};${W*.8} ${H*.5};${W*1.1} ${H*.8}`,6)}<ellipse rx="${s*.16}" ry="${s*.11}" fill="${f}"/><circle cx="${s*.15}" cy="${-s*.1}" r="${s*.08}" fill="${f}"/><ellipse cx="${s*.13}" cy="${-s*.28}" rx="${s*.03}" ry="${s*.12}" fill="${f}" transform="rotate(-10 ${s*.13} ${-s*.28})"/><ellipse cx="${s*.2}" cy="${-s*.27}" rx="${s*.03}" ry="${s*.11}" fill="${f}" transform="rotate(15 ${s*.2} ${-s*.27})"/></g>
+ <g>${at(`${W*1.1} ${H*.25};${-W*.1} ${H*.15}`,7)}<g>${at('1 1;1 -.6;1 1',.5,0,'scale')}<path d="M0 0 q${-s*.12} ${-s*.12} ${-s*.25} ${-s*.02} q${s*.12} ${-s*.02} ${s*.25} ${s*.02} q${s*.12} ${-s*.14} ${s*.25} ${-s*.02} q${-s*.12} ${-s*.02} ${-s*.25} ${s*.02}z" fill="${f}"/></g></g>`},
+eyes(W,H,s){let o='';for(let i=0;i<6;i++){const x=W*(.08+i*.168)+rnd(-.03,.03)*W,y=H*rnd(.3,.7),r=s*.06;
+  o+=`<g><ellipse cx="${x-r*1.3}" cy="${y}" rx="${r}" ry="${r}" fill="#fffbe6" filter="url(#gl${uid})">${an('ry',`${r};${r};${r*.1};${r};${r}`,rnd(3,5),i)}</ellipse><ellipse cx="${x+r*1.3}" cy="${y}" rx="${r}" ry="${r}" fill="#fffbe6" filter="url(#gl${uid})">${an('ry',`${r};${r};${r*.1};${r};${r}`,rnd(3,5),i)}</ellipse><circle cx="${x-r*1.1}" cy="${y+r*.2}" r="${r*.45}" fill="#1a120c">${at(`0 0;${r*.4} 0;${-r*.4} 0;0 0`,4,i)}</circle><circle cx="${x+r*1.5}" cy="${y+r*.2}" r="${r*.45}" fill="#1a120c">${at(`0 0;${r*.4} 0;${-r*.4} 0;0 0`,4,i)}</circle></g>`}
+ o+=`<g transform="translate(${W*.55} ${H*.98})"><g>${at(`0 ${s*.3};0 0;0 0;0 ${s*.3}`,5)}<ellipse rx="${s*.1}" ry="${s*.07}" fill="#b9a89a"/><circle cx="${-s*.07}" cy="${-s*.07}" r="${s*.045}" fill="#d9c8ba"/><circle cx="${s*.07}" cy="${-s*.07}" r="${s*.045}" fill="#d9c8ba"/>${eye(-s*.035,-s*.01,s*.02)}${eye(s*.035,-s*.01,s*.02)}<circle cy="${s*.03}" r="${s*.015}" fill="#ff8a9a"/></g></g>`;return o},
+clouds(W,H,s){let o='';for(let i=0;i<4;i++){const x=W*.5,y=H*.72;o+=`<g opacity="0">${at(`${x} ${y};${x+rnd(-.2,.2)*W} ${H*.05}`,4,i)}${an('opacity','0;1;1;0',4,i)}<g>${at('.4;1.2',4,i,'scale')}<circle r="${s*.12}" fill="#fff"/><circle cx="${-s*.12}" cy="${s*.04}" r="${s*.09}" fill="#fff"/><circle cx="${s*.12}" cy="${s*.04}" r="${s*.09}" fill="#fff"/><rect x="${-s*.2}" y="${s*.02}" width="${s*.4}" height="${s*.1}" rx="${s*.05}" fill="#fff"/>${eye(-s*.04,0,s*.018)}${eye(s*.04,0,s*.018)}</g></g>`}return o},
+galaxy(W,H,s){const cx=W*.5,cy=H*.82;let o=`<g>${at(`0 ${cx} ${cy};360 ${cx} ${cy}`,8,0,'rotate')}`;for(let i=0;i<22;i++){const a=i*.9,r=s*(.05+i*.022);o+=`<circle cx="${cx+Math.cos(a)*r}" cy="${cy+Math.sin(a)*r*.5}" r="${s*rnd(.008,.02)}" fill="${['#fff6c8','#c8b6ff','#8fd0ef'][i%3]}">${an('opacity','.2;1;.2',rnd(1,2.5),i*.2)}</circle>`}o+='</g>';
+ for(let i=0;i<8;i++)o+=`<path d="M0 ${-s*.04} L${s*.012} 0 L0 ${s*.04} L${-s*.012} 0z" fill="#fff6c8" transform="translate(${cx+rnd(-.2,.2)*W} ${cy})"><animateTransform attributeName="transform" type="translate" additive="sum" values="0 0;${rnd(-.2,.2)*W} ${-H*.8}" dur="3s" begin="${-i*.4}s" repeatCount="indefinite"/>${an('opacity','0;1;0',3,i*.4)}</path>`;return o},
+snow(W,H,s){let o=`<rect width="${W}" height="${H}" rx="8" fill="#1c2a5a" opacity=".93"/><circle cx="${W*.72}" cy="${H*.14}" r="${s*.1}" fill="#fff6c8" filter="url(#gl${uid})"/><path d="M0 ${H*.75} l${W*.3} ${-H*.12} l${W*.3} ${H*.07} l${W*.4} ${-H*.1} V${H} H0z" fill="#e8f2ff"/>`;
+ [[.2,.8],[.5,.84],[.78,.79]].forEach(([fx,fy])=>{const x=W*fx,y=H*fy,w=s*.22;o+=`<rect x="${x-w/2}" y="${y-w*.7}" width="${w}" height="${w*.7}" fill="#8a5a3c"/><path d="M${x-w*.65} ${y-w*.65} L${x} ${y-w*1.2} L${x+w*.65} ${y-w*.65}z" fill="#fff"/><rect x="${x-w*.15}" y="${y-w*.5}" width="${w*.3}" height="${w*.25}" fill="#ffd23f">${an('opacity','1;.6;1',rnd(1.5,3))}</rect>`});
+ for(let i=0;i<22;i++)o+=`<circle cx="${rnd(0,1)*W}" cy="0" r="${rnd(.008,.02)*s}" fill="#fff">${at(`0 0;${rnd(-1,1)*s*.08} ${H}`,rnd(4,8),i*.35)}</circle>`;return o},
+sock(W,H,s){return `<g transform="translate(${W*.5} ${H*.3})"><g>${at(`0 ${s*.15};0 ${-s*.15};0 ${-s*.15};0 ${s*.15};0 ${s*.15}`,4)}<path d="M${-s*.14} ${s*.3} V${-s*.3} a${s*.14} ${s*.14} 0 0 1 ${s*.28} 0 V${s*.3}z" fill="#ff8a6b"/><path d="M${-s*.14} ${-s*.12} h${s*.28} M${-s*.14} ${s*.02} h${s*.28} M${-s*.14} ${s*.16} h${s*.28}" stroke="#fff3df" stroke-width="${s*.05}"/>${eye(-s*.05,-s*.28,s*.045)}${eye(s*.06,-s*.28,s*.045)}<path d="M${-s*.05} ${-s*.19} q${s*.05} ${s*.04} ${s*.1} 0" stroke="#1a120c" stroke-width="${s*.02}" fill="none"/></g></g><rect x="0" y="${H*.36}" width="${W}" height="${H*.64}" fill="none"/>`},
+sheep(W,H,s){let o=`<g stroke="#8a5a3c" stroke-width="${s*.025}" stroke-linecap="round"><path d="M${W*.42} ${H*.8} v${-s*.18} M${W*.58} ${H*.8} v${-s*.18} M${W*.38} ${H*.72} h${W*.24} M${W*.38} ${H*.66} h${W*.24}"/></g>`;
+ const p=`M${W*.08} ${H*.8} Q${W*.5} ${H*.1} ${W*.92} ${H*.8}`;
+ for(let i=0;i<3;i++)o+=`<g opacity="0"><animateMotion path="${p}" dur="3.6s" begin="${-i*1.2}s" repeatCount="indefinite"/>${an('opacity','0;1;1;0',3.6,i*1.2)}<g transform="translate(0 ${-s*.1})"><path d="M${-s*.06} ${s*.06} v${s*.06} M${s*.06} ${s*.06} v${s*.06}" stroke="#2b1c12" stroke-width="${s*.02}"/><circle r="${s*.08}" fill="#fff"/><circle cx="${-s*.07}" cy="${s*.02}" r="${s*.06}" fill="#fff"/><circle cx="${s*.07}" cy="${s*.02}" r="${s*.06}" fill="#fff"/><circle cy="${-s*.06}" r="${s*.06}" fill="#fff"/><ellipse cx="${s*.12}" cy="${-s*.02}" rx="${s*.045}" ry="${s*.055}" fill="#2b1c12"/><circle cx="${s*.13}" cy="${-s*.03}" r="${s*.01}" fill="#fff"/></g></g>`;
+ o+=[0,1,2].map(i=>`<text x="${W*.1}" y="${H*.35}" font-size="${s*(.07+i*.025)}" fill="#fff3df" font-family="Jua">${i+1}${at(`0 0;${s*.2} ${-s*.3}`,3,i)}${an('opacity','0;1;0',3,i)}</text>`).join('');return o},
+window(W,H,s){let o=`<rect x="${W*.04}" y="${H*.04}" width="${W*.92}" height="${H*.92}" rx="4" fill="#16204d" opacity=".95"/><circle cx="${W*.75}" cy="${H*.2}" r="${s*.1}" fill="#fff6c8" filter="url(#gl${uid})"/>`;
+ for(let i=0;i<18;i++)o+=`<circle cx="${rnd(.08,.92)*W}" cy="${rnd(.08,.9)*H}" r="${rnd(.008,.018)*s}" fill="#fff">${an('opacity','.2;1;.2',rnd(1,3),i*.2)}</circle>`;
+ o+=`<g>${at(`${-W*.3} ${H*.6};${W*1.3} ${H*.4}`,9)}<g>${at(`0 0;0 ${-s*.05};0 0`,2.2)}<ellipse rx="${s*.26}" ry="${s*.12}" fill="#9cc2ff"/><ellipse cy="${s*.05}" rx="${s*.2}" ry="${s*.06}" fill="#e6efff"/><path d="M${-s*.24} 0 l${-s*.14} ${-s*.1} l${s*.03} ${s*.1} l${-s*.03} ${s*.1}z" fill="#9cc2ff"/><circle cx="${s*.14}" cy="${-s*.02}" r="${s*.022}" fill="#16204d"/><path d="M${-s*.02} ${s*.05} q${-s*.06} ${s*.12} ${-s*.14} ${s*.1}" fill="#9cc2ff">${at('0;14;0',1.2,0,'rotate')}</path></g></g>`;return o},
+ghost(W,H,s){return `<g transform="translate(${W*.5} ${H*.42})"><g opacity=".9">${at(`0 0;0 ${-s*.08};0 0`,3)}<path d="M${-s*.28} ${s*.3} V${-s*.05} a${s*.28} ${s*.28} 0 0 1 ${s*.56} 0 V${s*.3} q${-s*.07} ${-s*.08} ${-s*.14} 0 t${-s*.14} 0 t${-s*.14} 0 t${-s*.14} 0z" fill="#f4f7ff" filter="url(#gl${uid})"/><ellipse cx="${-s*.09}" cy="${-s*.06}" rx="${s*.035}" ry="${s*.05}" fill="#1a1d2a">${an('ry',`${s*.05};${s*.05};${s*.005};${s*.05}`,4)}</ellipse><ellipse cx="${s*.09}" cy="${-s*.06}" rx="${s*.035}" ry="${s*.05}" fill="#1a1d2a">${an('ry',`${s*.05};${s*.05};${s*.005};${s*.05}`,4)}</ellipse><ellipse cx="${-s*.16}" cy="${s*.03}" rx="${s*.04}" ry="${s*.02}" fill="#ffb3c1"/><ellipse cx="${s*.16}" cy="${s*.03}" rx="${s*.04}" ry="${s*.02}" fill="#ffb3c1"/><g transform="translate(0 ${s*.17})"><path d="M0 0 l${-s*.18} ${-s*.04} v${s*.14} l${s*.18} ${s*.04}z" fill="#6bc6ff"/><path d="M0 0 l${s*.18} ${-s*.04} v${s*.14} l${-s*.18} ${s*.04}z" fill="#ffd23f"><animateTransform attributeName="transform" type="scale" values="1 1;-1 1;1 1" dur="3s" repeatCount="indefinite"/></path></g></g></g>`},
+forest(W,H,s){let o=`<rect x="${W*.02}" y="${H*.15}" width="${W*.96}" height="${H*.8}" rx="6" fill="#26402a" opacity=".9"/>`;
+ for(let i=0;i<9;i++){const x=W*(.06+i*.11),h=s*rnd(.25,.45),y=H*.85;o+=`<path d="M${x} ${y-h} l${h*.35} ${h} h${-h*.7}z" fill="${i%2?'#4f8a4a':'#6fae5a'}"><animateTransform attributeName="transform" type="skewX" values="-2;2;-2" dur="${rnd(2,4)}s" repeatCount="indefinite"/></path>`}
+ o+=`<g transform="translate(${W*.62} ${H*.84})"><path d="M${-s*.05} 0 l${s*.05} ${-s*.1} l${s*.05} ${s*.1}z" fill="#ffb03a">${an('opacity','1;.6;1',.4)}<animateTransform attributeName="transform" type="scale" values="1 1;1 1.25;1 1" dur=".5s" repeatCount="indefinite"/></path><circle cy="${-s*.06}" r="${s*.22}" fill="#ffb03a" opacity=".18"/></g>
+ <g>${at(`${W*.1} ${H*.85};${W*.45} ${H*.85};${W*.1} ${H*.85}`,10)}<g fill="#c98a52"><ellipse cy="${-s*.13}" rx="${s*.1}" ry="${s*.05}"/><rect x="${-s*.08}" y="${-s*.1}" width="${s*.02}" height="${s*.1}"/><rect x="${s*.06}" y="${-s*.1}" width="${s*.02}" height="${s*.1}"/><circle cx="${s*.11}" cy="${-s*.2}" r="${s*.04}"/><path d="M${s*.1} ${-s*.24} l${-s*.03} ${-s*.06} M${s*.13} ${-s*.24} l${s*.02} ${-s*.06}" stroke="#c98a52" stroke-width="${s*.012}"/></g></g>`;
+ for(let i=0;i<8;i++)o+=`<circle cx="${rnd(.05,.95)*W}" cy="${rnd(.2,.7)*H}" r="${s*.012}" fill="#fff7a8">${an('opacity','0;1;0',rnd(1.5,3),i*.3)}</circle>`;return o}
+};
+
+S.climb=(W,H,s)=>{const pk=[W*.56,H*.36],p=`M${W*.18} ${H*.78} Q${W*.36} ${H*.5} ${pk[0]} ${pk[1]}`;
+ const man=(c)=>`<g transform="scale(${s*.0042})"><rect x="-4" y="-17" width="6" height="8" rx="2" fill="#6b5a3a"/><rect x="-2" y="-16" width="6" height="9" rx="2" fill="${c}"/><circle cx="1" cy="-20" r="3" fill="#ffd7b0"/><path d="M0 -8 l-3 8 M2 -8 l3 7 M3 -14 l5 -3" stroke="#2b1c12" stroke-width="2" stroke-linecap="round"/></g>`;
+ return `<g transform="translate(${pk[0]} ${pk[1]})"><path d="M0 0 v${-s*.2}" stroke="#d9c8ba" stroke-width="${s*.008}"/><path d="M0 ${-s*.2} l${s*.1} ${s*.03} l${-s*.1} ${s*.03}z" fill="#e0352b">${at('1 1;.8 1;1 1',.6,0,'scale')}</path></g>`+
+ [['#ff8a3c',0],['#3d4a6b',2.2]].map(([c,b])=>`<g><animateMotion path="${p}" dur="6s" begin="${-b}s" repeatCount="indefinite"/>${man(c)}</g>`).join('')+
+ [0,1,2].map(i=>`<circle cx="${rnd(.2,.8)*W}" cy="${rnd(.2,.6)*H}" r="${s*.01}" fill="#fff6c8">${an('opacity','0;1;0',rnd(1.5,3),i*.5)}</circle>`).join('')};
+S.stars=(W,H,s)=>{let o='';for(let i=0;i<14;i++)o+=`<circle cx="${rnd(.03,.97)*W}" cy="${rnd(.05,.95)*H}" r="${rnd(.008,.02)*s}" fill="#fff6c8">${an('opacity','.15;1;.15',rnd(1,2.6),i*.3)}</circle>`;
+ for(let i=0;i<5;i++){const x=rnd(.2,1.1)*W,y=rnd(-.2,.3)*H,L=s*rnd(.25,.4);o+=`<g opacity="0">${at(`${x} ${y};${x-W*.7} ${y+H*.9}`,rnd(1.6,2.4),i*.7)}${an('opacity','0;1;1;0',rnd(1.6,2.4),i*.7)}<line x1="0" y1="0" x2="${L}" y2="${-L*1.2}" stroke="#fff6c8" stroke-width="${s*.012}" stroke-linecap="round" opacity=".55"/><circle r="${s*.025}" fill="#fff" filter="url(#gl${uid})"/></g>`}
+ return o};
+S.butterflies=(W,H,s)=>{let o='';const c=['#ff8a6b','#ffd23f','#9bd3ff','#f2a7d8','#b5e36b'];
+ for(let i=0;i<5;i++){const x0=rnd(.15,.85)*W,y0=rnd(.15,.75)*H,d=s*.3;const p=`M${x0} ${y0} q${rnd(-d,d)} ${rnd(-d,d)} ${rnd(-d,d)} ${rnd(-d,d)} t${rnd(-d,d)} ${rnd(-d,d)} T${x0} ${y0}`;
+  o+=`<g><animateMotion path="${p}" dur="${rnd(4,7)}s" begin="${-i}s" repeatCount="indefinite"/><g>${at('1 1;.25 1;1 1',.35,i*.07,'scale')}<ellipse cx="${-s*.045}" cy="${-s*.02}" rx="${s*.045}" ry="${s*.035}" fill="${c[i]}"/><ellipse cx="${s*.045}" cy="${-s*.02}" rx="${s*.045}" ry="${s*.035}" fill="${c[i]}"/><ellipse cx="${-s*.03}" cy="${s*.03}" rx="${s*.028}" ry="${s*.022}" fill="${c[i]}" opacity=".8"/><ellipse cx="${s*.03}" cy="${s*.03}" rx="${s*.028}" ry="${s*.022}" fill="${c[i]}" opacity=".8"/></g><rect x="${-s*.006}" y="${-s*.04}" width="${s*.012}" height="${s*.08}" rx="${s*.006}" fill="#2b1c12"/></g>`}
+ return o};
+S.camp=(W,H,s)=>{const cx=W*.5,cy=H*.62;let o=`<g transform="translate(${cx-s*.32} ${cy})"><path d="M0 0 L${s*.18} ${-s*.24} L${s*.36} 0z" fill="#ff8a6b"/><path d="M${s*.18} ${-s*.24} L${s*.13} 0 h${s*.1}z" fill="#7a2f1e"/></g>
+ <g transform="translate(${cx+s*.18} ${cy})"><path d="M${-s*.07} 0 h${s*.14}" stroke="#6b4a2e" stroke-width="${s*.03}" stroke-linecap="round"/><path d="M${-s*.05} ${-s*.01} q${s*.05} ${-s*.18} ${s*.1} 0z" fill="#ffb03a" filter="url(#gl${uid})">${at('1 1;.85 1.2;1 1',.5,0,'scale')}</path><path d="M${-s*.025} ${-s*.01} q${s*.025} ${-s*.1} ${s*.05} 0z" fill="#fff3a0"/><circle cy="${-s*.05}" r="${s*.25}" fill="#ffb03a" opacity=".16"/></g>`;
+ for(let i=0;i<5;i++)o+=`<circle cx="${cx+s*.18}" cy="${cy-s*.12}" r="${s*.012}" fill="#ffcf6b">${at(`0 0;${rnd(-.08,.08)*s} ${-s*.35}`,rnd(1.2,2),i*.35)}${an('opacity','1;0',rnd(1.2,2),i*.35)}</circle>`;
+ for(let i=0;i<8;i++)o+=`<circle cx="${rnd(.05,.95)*W}" cy="${rnd(.05,.4)*H}" r="${s*.01}" fill="#fff">${an('opacity','.2;1;.2',rnd(1,2.5),i*.3)}</circle>`;
+ return o};
+S.sun=(W,H,s)=>{const cx=W/2,cy=H/2,r=s*.26;let rays='';for(let i=0;i<12;i++){const a=i*30;rays+=`<rect x="${-s*.02}" y="${-r*1.75}" width="${s*.04}" height="${r*.45}" rx="${s*.02}" fill="#ffb03a" transform="rotate(${a})"/>`}
+ return `<g transform="translate(${cx} ${cy})"><g>${at('0;360',8,0,'rotate')}${rays}</g><circle r="${r}" fill="#ffd23f" filter="url(#gl${uid})"/><rect x="${-r*.75}" y="${-r*.25}" width="${r*.65}" height="${r*.32}" rx="${r*.12}" fill="#1a120c"/><rect x="${r*.1}" y="${-r*.25}" width="${r*.65}" height="${r*.32}" rx="${r*.12}" fill="#1a120c"/><path d="M${-r*.1} ${-r*.15} h${r*.2}" stroke="#1a120c" stroke-width="${r*.08}"/><path d="M${-r*.35} ${r*.35} q${r*.35} ${r*.3} ${r*.7} 0" stroke="#7a2f1e" stroke-width="${r*.1}" fill="none" stroke-linecap="round"/></g>`};
+S.bloom=(W,H,s)=>{let o='';const c=['#9bd3ff','#f2a7d8','#c8b6ff','#b5ffe1'];
+ for(let i=0;i<7;i++){const x=rnd(.12,.88)*W,y=rnd(.12,.6)*H,r=s*rnd(.05,.08),col=c[i%4];let pet='';for(let k=0;k<5;k++)pet+=`<ellipse cx="0" cy="${-r}" rx="${r*.55}" ry="${r}" fill="${col}" transform="rotate(${k*72})"/>`;
+  o+=`<g transform="translate(${x} ${y})" filter="url(#gl${uid})"><g>${at('.6;1.1;.6',rnd(2.2,3.6),i*.4,'scale')}${an('opacity','.55;1;.55',rnd(2.2,3.6),i*.4)}${pet}<circle r="${r*.45}" fill="#fff6c8"/></g></g>`}
+ for(let i=0;i<10;i++)o+=`<circle cx="${rnd(.1,.9)*W}" cy="${H*.9}" r="${s*.01}" fill="#e6f7ff">${at(`0 0;${rnd(-.1,.1)*W} ${-H*.9}`,rnd(2.5,4.5),i*.4)}${an('opacity','0;1;0',rnd(2.5,4.5),i*.4)}</circle>`;
+ return o};
+function svgFor(h,full){uid++;const W=h.W,H=h.H,s=Math.min(W,H);
+ const defs=`<defs><filter id="gl${uid}" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="${Math.max(1.5,s*.015)}" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>`;
+ return `<svg viewBox="0 0 ${W.toFixed(1)} ${H.toFixed(1)}" ${full?'preserveAspectRatio="xMidYMid meet"':'preserveAspectRatio="none"'}>${defs}${S[h.s](W,H,s)}</svg>`}
+/* ---------- 렌더링 엔진: 360° 구(equirectangular) 파노라마 ---------- */
+const PW=1774,PH=887,RAD=500;
+/* 모든 위치는 FLICK 화면(#stage) 자신의 좌표로 계산한다: Claude 앱처럼 페이지를 축소·확대해 보여주는 곳에서도 3D 화면과 단서가 함께 움직이게 */
+let SW=innerWidth,SH=innerHeight;
+const lp=e=>{const r=document.getElementById('stage').getBoundingClientRect();return [(e.clientX-r.left)*SW/(r.width||SW),(e.clientY-r.top)*SH/(r.height||SH)]};
+const toC=(x,y)=>{const r=document.getElementById('stage').getBoundingClientRect();return [r.left+x*(r.width||SW)/SW,r.top+y*(r.height||SH)/SH]};
+const vA=$('#vA'),vB=$('#vB'),vL=$('#vL'),portIn=$('#portIn'),port=$('#port');
+SPOTS.forEach((sp,si)=>{
+ sp.hots.forEach((h,j)=>{const [x1,y1,x2,y2]=h.r;h.id=si+'-'+j;h.spot=si;h.u=(x1+x2)/2/PW;h.pv=(y1+y2)/2/PH;h.du=(x2-x1)/PW;h.dv=(y2-y1)/PH;h.W=(x2-x1)*4;h.H=(y2-y1)*4});
+});
+const ALL=SPOTS.flatMap(sp=>sp.hots);
+/* 화면 위 오버레이(단서 그림·클릭 영역·램프 빛): 구 위 위치를 매 프레임 화면 좌표로 투영 */
+const ITEMS=[];
+ALL.forEach(h=>{const d=document.createElement('div');d.className='pl';d.innerHTML=svgFor(h);portIn.append(d);ITEMS.push({el:d,spot:h.spot,tm:h.tm,u:h.u,v:h.pv,du:h.du,dv:h.dv,w:h.W,h:h.H});
+ const b=document.createElement('button');b.className='hot pl';b.dataset.id=h.id;b.setAttribute('aria-label',h.t);portIn.append(b);ITEMS.push({el:b,spot:h.spot,tm:h.tm,u:h.u,v:h.pv,du:h.du,dv:h.dv,w:h.W,h:h.H})});
+/* 방 안의 조명: 클릭하면 하나씩 켜지고 꺼짐 */
+const LAMPS=[];
+SPOTS.forEach((sp,si)=>sp.lamps.forEach((l,li)=>{const d=document.createElement('div');d.className='pl';d.innerHTML=`<div class="lamp" style="left:50%;top:50%;width:100%;height:100%;opacity:0"></div><button class="lsw" data-l="${LAMPS.length}" aria-label="조명 켜기/끄기"></button>`;vL.append(d);const s=l[2]*2.4;
+ LAMPS.push({spot:si,u:l[0]/PW,v:l[1]/PH,size:l[2],on:false,lv:0,glow:d.firstChild});ITEMS.push({el:d,spot:si,u:l[0]/PW,v:l[1]/PH,du:s/PW,dv:s/PH,w:s*4,h:s*4})}));
+ITEMS.forEach(it=>{it.el.style.width=it.w+'px';it.el.style.height=it.h+'px'});
+const VS='varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}';
+const FS=`uniform sampler2D map,map2;uniform vec2 uMouse;uniform float uR,uDark,uBright,uSat,uCon,uGlow,uMix,uOff,uLift,uOn,uNight;uniform vec3 uL[8];uniform vec3 uMul,uDarkCol;varying vec2 vUv;
+void main(){vec3 c=texture2D(map,vUv).rgb;if(uMix>0.){vec3 c2=texture2D(map2,vec2(fract(vUv.x+uOff),vUv.y)).rgb;c=mix(c,c2,uMix);}
+ /* 밤: 노을 햇빛(밝은 주황 하이라이트)을 걷어내고, 창문은 밤하늘로 */
+ if(uNight>0.){float lu=dot(c,vec3(.299,.587,.114));float warm=clamp((c.r-c.b)*2.,0.,1.);
+  vec3 n=c*(1.-smoothstep(.45,.95,lu)*warm*.55);n=mix(n,vec3(dot(n,vec3(.3,.59,.11)))*vec3(.9,.95,1.15),.25);
+  /* 창문: 유리 너머 노을 나무를 덮지 않고 밝기에 따라 밤 색으로 바꿈(창틀·화분 실루엣은 그대로) */
+  float bx=smoothstep(.793,.812,vUv.x)*(1.-smoothstep(.926,.945,vUv.x)),by=smoothstep(.432,.456,vUv.y)*(1.-smoothstep(.574,.598,vUv.y));
+  float gx=smoothstep(.842,.846,vUv.x)*(1.-smoothstep(.885,.889,vUv.x)),gy=smoothstep(.470,.476,vUv.y)*(1.-smoothstep(.570,.575,vUv.y));
+  float ol=dot(c,vec3(.299,.587,.114));
+  vec3 cur=mix(n,vec3(ol)*vec3(.55,.62,.85),.6)*(1.-smoothstep(.35,.9,ol)*.55); /* 역광으로 하얗게 빛나던 커튼을 밤 커튼으로 */
+  n=mix(n,cur,bx*by);
+  float star=step(.9975,fract(sin(dot(floor(vUv*vec2(2600.,1300.)),vec2(12.9898,78.233)))*43758.5453))*smoothstep(.55,.8,ol);
+  vec3 glass=mix(vec3(.015,.022,.06),vec3(.09,.12,.26),smoothstep(.15,.85,ol))+star*.7;
+  n=mix(n,glass,gx*gy*.95);c=mix(c,n,uNight);}
+ vec3 c0=c;c=(c-.5)*uCon+.5;c*=uBright;float g=dot(c,vec3(.299,.587,.114));c=mix(vec3(g),c,uSat)*uMul;
+ float d=distance(gl_FragCoord.xy,uMouse)/max(uR,.001);float lit=uR>.5?1.:0.;
+ /* 밤: 손전등이 닿는 곳은 실제로 빛을 받은 것처럼 원래 밝기로 따뜻하게 살아남 */
+ c=mix(c,c0*vec3(1.04,.97,.86),uLift*lit*(1.-smoothstep(.2,.95,d)));
+ /* 켜진 조명 주변은 어둠이 걷히고 따뜻해짐 */
+ float pu=6.2831853*vUv.x,pv=3.1415927*(1.-vUv.y);vec3 dir=vec3(cos(pu)*sin(pv),cos(pv),sin(pu)*sin(pv));float L=0.;
+ for(int i=0;i<8;i++){vec3 q=uL[i];if(q.z<=.001)continue;float a=q.x*6.2831853,b=q.y*3.1415927;vec3 ld=vec3(cos(a)*sin(b),cos(b),sin(a)*sin(b));
+  float ang=acos(clamp(dot(dir,ld),-1.,1.));L+=q.z*exp(-ang*ang/.11);}
+ L=clamp(L,0.,1.);c=mix(c,c0*vec3(1.05,.97,.86),uLift*L*.8);
+ /* 불을 켜면 방 전체가 환해짐(밤에도 조명을 받은 원래 밝기로) */
+ vec3 onC=mix(c0*vec3(1.,.95,.86),mix(c0*vec3(.2,.24,.4),c0*vec3(1.,.86,.68),clamp(pow(L,1.6)*1.1+.04,0.,1.)),uNight);
+ c=mix(c,onC,uOn*uLift*.95);
+ float k=mix(1.,smoothstep(.36,1.,d),lit);c=mix(c,uDarkCol,uDark*k*(1.-L*.93));
+ float gl=(1.-smoothstep(0.,.85,d))*lit*uGlow;c=1.-(1.-c)*(1.-vec3(1.,.9,.68)*gl*.2);
+ c+=(fract(sin(dot(gl_FragCoord.xy,vec2(12.9898,78.233)))*43758.5453)-.5)/255.;
+ gl_FragColor=vec4(clamp(c,0.,1.),1.);}`;
+const U={map:{value:null},map2:{value:null},uMix:{value:0},uLift:{value:0},uOn:{value:0},uNight:{value:0},uL:{value:null},uOff:{value:0},uMouse:{value:null},uR:{value:0},uDark:{value:.9},uBright:{value:1},uSat:{value:1},uCon:{value:1},uGlow:{value:1},uMul:{value:null},uDarkCol:{value:null}};
+let GL=null,VF=62,loadedN=0,onReady=null;
+try{if(!window.THREE)throw 0;U.uMouse.value=new THREE.Vector2();U.uL.value=Array.from({length:8},()=>new THREE.Vector3());U.uMul.value=new THREE.Vector3(1,1,1);U.uDarkCol.value=new THREE.Vector3(.04,.02,.015);
+ const cv=document.createElement('canvas');vA.append(cv);
+ const rd=new THREE.WebGLRenderer({canvas:cv,antialias:false,powerPreference:'high-performance'});rd.setPixelRatio(Math.min(devicePixelRatio||1,2));
+ const sc=new THREE.Scene(),cam=new THREE.PerspectiveCamera(62,1,1,RAD*4);cam.rotation.order='YXZ';
+ const ld=new THREE.TextureLoader(),an=rd.capabilities.getMaxAnisotropy();
+ /* AI 업스케일한 고화질 배경(7096px)은 큰 텍스처를 지원하는 기기에서만, 나머지는 4096px */
+ const mx=rd.capabilities.maxTextureSize;SPOTS.forEach(sp=>{if(sp.hi&&mx>=8192)sp.src=sp.hi});
+ SPOTS.forEach(sp=>{sp.tex=ld.load(sp.src,()=>{loadedN++;onReady&&onReady()},undefined,()=>{loadedN++;onReady&&onReady()});sp.tex.generateMipmaps=false;sp.tex.minFilter=THREE.LinearFilter;sp.tex.anisotropy=an});
+ U.map.value=SPOTS[0].tex;U.map2.value=SPOTS[0].tex;
+ const mat=new THREE.ShaderMaterial({uniforms:U,vertexShader:VS,fragmentShader:FS,side:THREE.DoubleSide});
+ const mesh=new THREE.Mesh(new THREE.SphereGeometry(RAD,128,64),mat);mesh.scale.x=-1;sc.add(mesh);
+ GL={rd,sc,cam,v:new THREE.Vector3(),fw:new THREE.Vector3(),pr:rd.getPixelRatio()};
+}catch(e){GL=null;$('#stage').classList.add('nogl');SPOTS.forEach(sp=>{const im=new Image();im.onload=im.onerror=()=>{loadedN++;onReady&&onReady()};im.src=sp.src})}
+/* 단서·램프를 3D 공간의 가구 자리에 실제 평면으로 붙인다(CSS 3D). 카메라와 같은 원근을 브라우저가 계산하므로
+   화면 가장자리에 걸린 긴 가구도 단서가 늘어나거나 벽으로 튀지 않는다 */
+let C3=null;const ep=v=>Math.abs(v)<1e-10?0:v;
+if(GL){const mk=par=>{const v=document.createElement('div');v.className='c3v';const c=document.createElement('div');c.className='c3c';v.append(c);par.append(v);return {v,c}};
+ const vb=mk(portIn),vl=mk(vL);C3=[vb,vl];const o=new THREE.Object3D(),r=RAD*.97;
+ for(const it of ITEMS){const a=2*Math.PI*it.u,t=Math.PI*it.v;o.position.set(r*Math.cos(a)*Math.sin(t),r*Math.cos(t),r*Math.sin(a)*Math.sin(t));o.lookAt(0,0,0);o.updateMatrixWorld(true);
+  const w=2*r*Math.tan(Math.min(1.3,it.du*Math.PI*Math.sin(t))),h=2*r*Math.tan(Math.min(1.3,it.dv*Math.PI/2)),e=o.matrixWorld.elements;
+  const lamp=it.el.parentNode===vL;(lamp?vl.c:vb.c).append(it.el);it.c3=true;
+  it.el.style.width=w+'px';it.el.style.height=h+'px';it.el.style.visibility='';
+  it.el.style.transform=`translate(-50%,-50%)matrix3d(${ep(e[0])},${ep(e[1])},${ep(e[2])},${ep(e[3])},${ep(-e[4])},${ep(-e[5])},${ep(-e[6])},${ep(-e[7])},${ep(e[8])},${ep(e[9])},${ep(e[10])},${ep(e[11])},${ep(e[12])},${ep(e[13])},${ep(e[14])},${ep(e[15])})`}}
+function c3update(){if(!C3)return;GL.cam.getWorldDirection(GL.fw);
+ for(const it of ITEMS){if(!it.c3)continue;const a=2*Math.PI*it.u,t=Math.PI*it.v,dt=Math.cos(a)*Math.sin(t)*GL.fw.x+Math.cos(t)*GL.fw.y+Math.sin(a)*Math.sin(t)*GL.fw.z,vis=dt>.08;if(vis!==it.vis){it.vis=vis;it.el.style.visibility=vis?'':'hidden'}}const fp=.5*SH/Math.tan(GL.cam.fov*Math.PI/360),e=GL.cam.matrixWorldInverse.elements;
+ const mt=`matrix3d(${ep(e[0])},${ep(-e[1])},${ep(e[2])},${ep(e[3])},${ep(e[4])},${ep(-e[5])},${ep(e[6])},${ep(e[7])},${ep(e[8])},${ep(-e[9])},${ep(e[10])},${ep(e[11])},${ep(e[12])},${ep(-e[13])},${ep(e[14])},${ep(e[15])})`;
+ for(const {v,c} of C3){v.style.perspective=fp+'px';v.style.width=c.style.width=SW+'px';v.style.height=c.style.height=SH+'px';c.style.transform=`translateZ(${fp}px)${mt}translate(${SW/2}px,${SH/2}px)`}}
+const PMIN=-30,PMAX=20;
+function layout(){const se=document.getElementById('stage');SW=se.clientWidth||innerWidth;SH=se.clientHeight||innerHeight;const vw=SW,vh=SH,asp=vw/vh;
+ portIn.style.width=SW+'px';portIn.style.height=SH+'px';
+ VF=Math.min(78,2*Math.atan(Math.tan(57*Math.PI/180)/asp)*180/Math.PI);if(asp<1)VF=Math.min(100,2*Math.atan(Math.tan(38*Math.PI/180)/asp)*180/Math.PI);
+ if(GL){GL.rd.setSize(vw,vh,false);GL.cam.aspect=asp;GL.cam.fov=VF+st.fovK;GL.cam.updateProjectionMatrix();GL.pr=GL.rd.getPixelRatio()}
+ st.R=Math.round(Math.min(260,Math.max(130,vw*.12)));const D=Math.round(st.R*1.64);port.style.width=port.style.height=D+'px';st.D=D;
+ applyYaw()}
+const wrap=x=>x-Math.round(x);
+function project(u,v,out){ /* 구 위 점(u,v) → 화면 좌표 */
+ const a=2*Math.PI*u,t=Math.PI*v;
+ if(GL){GL.v.set(RAD*Math.cos(a)*Math.sin(t),RAD*Math.cos(t),RAD*Math.sin(a)*Math.sin(t));
+  GL.cam.getWorldDirection(GL.fw);if(GL.v.x*GL.fw.x+GL.v.y*GL.fw.y+GL.v.z*GL.fw.z<=RAD*.2)return false;
+  GL.v.project(GL.cam);out.x=(GL.v.x+1)/2*SW;out.y=(1-GL.v.y)/2*SH;return true}
+ const s=SH/(PH*.5),TW=PW*s,dx=wrap(u-((st.yaw+st.fy)/360))*TW;if(Math.abs(dx)>SW)return false;
+ out.x=SW/2+dx;out.y=SH/2+(v-.5-(st.pitch+st.fp)/-180)*PH*s;return true}
+const _a={},_b={},_c={},_t={},_d={};
+function placeItems(){if(C3){c3update();return}for(const it of ITEMS){
+ if(it.spot!==st.spot||st.moving){it.el.style.visibility='hidden';continue}
+ /* 가구의 중심을 기준으로 위치를 잡고, 좌우·위아래 가장자리 중점까지의 거리로 크기를 맞춘다(넓은 화각에서도 가구에서 벗어나지 않게) */
+ if(!project(it.u,it.v,_c)||_c.x<-SW*.25||_c.x>SW*1.25||_c.y<-SH*.25||_c.y>SH*1.25||!project(it.u-it.du/2,it.v,_a)||!project(it.u+it.du/2,it.v,_b)||!project(it.u,it.v-it.dv/2,_t)||!project(it.u,it.v+it.dv/2,_d)||_b.x<=_a.x||_d.y<=_t.y){it.el.style.visibility='hidden';continue}
+ const ww=_b.x-_a.x,hh=_d.y-_t.y;
+ it.el.style.visibility='';it.el.style.transform=`translate(${_c.x-ww/2}px,${_c.y-hh/2}px) scale(${ww/it.w},${hh/it.h})`}}
+/* ---------- 상태 ---------- */
+const st={spot:0,moving:false,fovK:0,pitch:-4,pitchT:-4,yaw:0,yawT:0,fy:0,fp:0,D:300,lit:false,time:0,lights:false,torch:true,sound:true,r:0,R:190,vel:0};
+const stage=$('#stage'),cur=$('#cur');
+const ico={bulb:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9V16h7v-2.1A6 6 0 0 0 12 3z"/></svg>',
+ torch:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3h10l-2 6H9z"/><path d="M9 9v11h6V9"/><path d="M12 13v2"/></svg>',
+ on:'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></svg>',
+ off:'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M17 9l5 6M22 9l-5 6"/></svg>',
+ walk:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-6-5.4-6-10a6 6 0 0 1 12 0c0 4.6-6 10-6 10z"/><circle cx="12" cy="11" r="2.2"/></svg>'};
+$('#rooms').innerHTML=`<button class="ar" id="prev" aria-label="왼쪽으로 돌기">‹</button>`+ROOMS.map((r,i)=>`<button data-i="${i}">${r}</button>`).join('')+`<button class="ar" id="next" aria-label="오른쪽으로 돌기">›</button>`;
+$('#times').innerHTML=TIMES.map((t,i)=>`<button data-i="${i}">${t.n}</button>`).join('');
+
+/* ---------- 사운드 ---------- */
+let ac;const AC=()=>ac=ac||new (window.AudioContext||window.webkitAudioContext)();
+function click(hi=1){if(!st.sound)return;try{AC();const o=ac.createOscillator(),g=ac.createGain();o.type='square';o.frequency.value=hi?1800:900;g.gain.setValueAtTime(.06,ac.currentTime);g.gain.exponentialRampToValueAtTime(.0001,ac.currentTime+.06);o.connect(g).connect(ac.destination);o.start();o.stop(ac.currentTime+.07)}catch(e){}}
+function whoosh(){if(!st.sound)return;try{AC();const n=ac.sampleRate*1.1,b=ac.createBuffer(1,n,ac.sampleRate),d=b.getChannelData(0);for(let i=0;i<n;i++)d[i]=(Math.random()*2-1)*Math.sin(Math.PI*i/n)**2;const s=ac.createBufferSource(),f=ac.createBiquadFilter(),g=ac.createGain();s.buffer=b;f.type='bandpass';f.frequency.setValueAtTime(300,ac.currentTime);f.frequency.exponentialRampToValueAtTime(2400,ac.currentTime+1);g.gain.value=.25;s.connect(f).connect(g).connect(ac.destination);s.start()}catch(e){}}
+/* ---------- 렌더 ---------- */
+const frac=()=>((st.yaw/360)%1+1)%1;
+function nearest(){const f=frac(),c=SPOTS[st.spot].rooms;let best=0,bd=9;c.forEach((u,i)=>{let d=Math.abs(f-u);d=Math.min(d,1-d);if(d<bd){bd=d;best=i}});return best}
+function order(){const c=SPOTS[st.spot].rooms;return ROOMS.map((_,i)=>i).sort((a,b)=>c[a]-c[b])}
+function render(){
+ document.querySelectorAll('#times button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.i===st.time));
+ document.querySelectorAll('#spots button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.i===st.spot));
+ const t=TIMES[st.time];
+ if(!GL){vA.style.filter=t.f;const tint=$('#tint');tint.style.background=t.t;tint.style.mixBlendMode=t.b;stage.style.setProperty('--dk',t.dk);stage.style.setProperty('--da',t.da);$('#dark').style.opacity=LAMPS.some(l=>l.on)?0:1}
+ port.style.opacity=st.torch?1:0;
+ for(const it of ITEMS)it.el.style.display=(it.spot===st.spot&&!st.moving)?'':'none';
+ vL.style.opacity=Math.max(.35,t.lamp);LAMPS.forEach(l=>{l.glow.style.opacity=l.on?1:0});
+ const sn=$('#snd');sn.setAttribute('aria-pressed',st.sound);sn.innerHTML=st.sound?ico.on:ico.off;
+ cur.classList.toggle('off',!st.torch);
+}
+let lastFace=-1;
+function applyYaw(){const y=st.yaw+st.fy,pt=Math.max(PMIN,Math.min(PMAX,st.pitch+st.fp));
+ if(GL){GL.cam.rotation.y=-Math.PI/2-y*Math.PI/180;GL.cam.rotation.x=pt*Math.PI/180;GL.cam.updateMatrixWorld()}
+ else{const s=SH/(PH*.5),TW=PW*s;vA.style.background=`url(${SPOTS[st.spot].src}) repeat-x`;vA.style.backgroundSize=`${TW}px ${PH*s}px`;vA.style.backgroundPosition=`${SW/2-(((y/360)%1+1)%1)*TW}px ${SH/2-PH*s/2+pt/180*PH*s}px`}
+ placeItems();
+ const f=nearest();if(f!==lastFace){lastFace=f;document.querySelectorAll('#rooms button[data-i]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.i===f))}}
+function turnTo(i){i=((i%4)+4)%4;let target=SPOTS[st.spot].rooms[i]*360;const cur=st.yawT;target+=Math.round((cur-target)/360)*360;
+ st.anim={a:cur,b:target,t0:performance.now(),d:Math.min(1500,650+Math.abs(target-cur)*8),pa:st.pitchT,pb:-4};st.vel=0;click()}
+function step(dir){const o=order(),k=o.indexOf(nearest());turnTo(o[(k+dir+4)%4])}
+/* 다른 자리로 이동: 앞으로 걸어가듯 화각이 좁아지며 두 파노라마가 겹쳐 바뀜 */
+function moveTo(si,soft){if(si===st.spot||st.moving||!GL&&false)return;const room=nearest(),from=st.spot;
+ const newYaw=soft?st.yawT:SPOTS[si].rooms[room]*360; /* 낮↔밤은 같은 구도라 보던 방향 그대로 유지 */st.moving=true;st.anim=null;st.vel=0;if(!soft)whoosh();
+ if(!GL){st.spot=si;st.yaw=st.yawT=newYaw;st.moving=false;render();return}
+ U.map.value=SPOTS[from].tex;U.map2.value=SPOTS[si].tex;
+ const t0=performance.now(),D=1300;
+ st.move={t0,D:soft?1100:D,si,newYaw,yaw0:st.yaw,soft};render()}
+addEventListener('resize',layout);try{new ResizeObserver(()=>layout()).observe(document.getElementById('stage'))}catch(e){}
+/* ---------- 손전등 + 드래그 ---------- */
+const m={x:SW/2,y:SH/2},p={x:m.x,y:m.y};let hoverH=null,drag=null,inSecret=false;
+stage.addEventListener('pointerdown',e=>{if(st.moving)return;const [ex,ey]=lp(e);st.anim=null;st.vel=0;drag={x:ex,y0:ey,yaw:st.yawT,pitch:st.pitchT,moved:0,lt:performance.now(),ly:st.yawT};m.x=ex;m.y=ey;if(e.pointerType!=='mouse'){p.x=m.x;p.y=m.y}});
+addEventListener('pointermove',e=>{const [ex,ey]=lp(e);m.x=ex;m.y=ey;
+ if(drag){const dx=ex-drag.x;drag.moved=Math.max(drag.moved,Math.abs(dx),Math.abs(ey-drag.y0));
+  if(drag.moved>6){const k=VF/SH*1.05,now=performance.now();st.yawT=drag.yaw-dx*k;st.pitchT=Math.max(PMIN,Math.min(PMAX,drag.pitch+(ey-drag.y0)*k));
+   const dtm=Math.max(1,now-drag.lt),inst=(st.yawT-drag.ly)/dtm;st.vel=st.vel*.6+inst*.4;drag.lt=now;drag.ly=st.yawT}}});
+addEventListener('pointerup',e=>{if(!drag)return;const d=drag;drag=null;
+ if(d.moved>6){if(performance.now()-d.lt>90)st.vel=0;st.vel=Math.max(-.6,Math.min(.6,st.vel));return}
+ st.vel=0;if(inSecret||e.target.closest('.ui'))return;
+ const stack=document.elementsFromPoint(e.clientX,e.clientY),b=st.torch?hoverH:null,sw=stack.find(x=>x.classList&&x.classList.contains('lsw'));
+ if(b){enter(ALL.find(h=>h.id===b.dataset.id),b);return}
+ if(sw){toggleLamp(+sw.dataset.l);return}
+ if(e.target.closest('#stage')){st.torch=!st.torch;click(st.torch);render()}});
+function toggleLamp(i){const l=LAMPS[i];if(!l)return;const on=!l.on;LAMPS.forEach(x=>x.on=on);click(on);render()} /* 조명 하나만 눌러도 방 안 조명이 모두 함께 켜지고 꺼짐 */
+$('#vL').addEventListener('keydown',e=>{const sw=e.target.closest('.lsw');if(sw&&(e.key==='Enter'||e.key===' ')){e.preventDefault();toggleLamp(+sw.dataset.l)}});
+stage.addEventListener('wheel',e=>{e.preventDefault();if(st.moving)return;st.anim=null;st.vel=0;st.yawT+=(Math.abs(e.deltaX)>Math.abs(e.deltaY)?e.deltaX:e.deltaY)*.06},{passive:false});
+let last=performance.now();
+const ease=(cur,tgt,dtm,tau)=>cur+(tgt-cur)*(1-Math.exp(-dtm/tau));
+const io=k=>k<.5?4*k*k*k:1-Math.pow(-2*k+2,3)/2;
+function tick(now){const dtm=Math.min(100,now-last);last=now;
+ if(st.zoom)zoomStep(now);
+ if(!inSecret){
+  if(st.move){const mv=st.move,k=Math.min(1,(now-mv.t0)/mv.D),e=io(k);
+   /* 새 자리의 파노라마를 현재 시선 방향에 맞춰 겹친 뒤 서서히 바꿈 */
+   U.uOff.value=(mv.newYaw-st.yaw)/360;U.uMix.value=Math.min(1,Math.max(0,(k-.15)/.7));st.fovK=mv.soft?0:-14*Math.sin(Math.PI*k);
+   if(k>=1){st.spot=mv.si;U.map.value=SPOTS[mv.si].tex;U.uMix.value=0;U.uOff.value=0;st.yaw=st.yawT=mv.newYaw;st.fovK=0;st.move=null;st.moving=false;render()}
+   if(GL){GL.cam.fov=VF+st.fovK;GL.cam.updateProjectionMatrix()}}
+  else if(st.anim){const k=Math.min(1,(now-st.anim.t0)/st.anim.d),e=io(k);st.yawT=st.anim.a+(st.anim.b-st.anim.a)*e;st.pitchT=st.anim.pa+(st.anim.pb-st.anim.pa)*e;if(k>=1)st.anim=null}
+  else if(!drag&&Math.abs(st.vel)>.0005){st.yawT+=st.vel*dtm;st.vel*=Math.exp(-dtm/380)}
+  st.yaw=ease(st.yaw,st.yawT,dtm,st.anim?25:85);st.pitch=ease(st.pitch,st.pitchT,dtm,85);
+  /* 마우스 위치를 따라 시선이 살짝 움직이는 숨 쉬는 듯한 카메라 */
+  const ty=drag?st.fy:(m.x/SW-.5)*4,tp=drag?st.fp:-(m.y/SH-.5)*2.4;st.fy=ease(st.fy,ty,dtm,500);st.fp=ease(st.fp,tp,dtm,500);
+  applyYaw();
+ }
+ p.x=ease(p.x,m.x,dtm,45);p.y=ease(p.y,m.y,dtm,45);
+ st.r=ease(st.r,st.torch&&!inSecret?st.R:0,dtm,120);
+ const flick=st.torch&&Math.random()<.012?rnd(-.04,.01):0;
+ const t=TIMES[st.time];
+ if(GL){const g=t.g,tau=380;
+  U.uCon.value=ease(U.uCon.value,g[0],dtm,tau);U.uLift.value=ease(U.uLift.value,g[4]||0,dtm,tau);U.uBright.value=ease(U.uBright.value,g[1],dtm,tau);U.uSat.value=ease(U.uSat.value,g[2],dtm,tau);
+  const mu=U.uMul.value;mu.set(ease(mu.x,g[3][0],dtm,tau),ease(mu.y,g[3][1],dtm,tau),ease(mu.z,g[3][2],dtm,tau));
+  const dk=t.dk.split(',').map(v=>v/255),dc=U.uDarkCol.value;dc.set(ease(dc.x,dk[0],dtm,tau),ease(dc.y,dk[1],dtm,tau),ease(dc.z,dk[2],dtm,tau));
+  const lon=LAMPS.some(l=>l.on);U.uOn.value=ease(U.uOn.value,lon?1:0,dtm,220);U.uNight.value=0;
+  U.uDark.value=ease(U.uDark.value,(st.lit||lon)?0:t.da,dtm,220);
+  {let k=0;U.uL.value.forEach(v=>v.set(0,0,0));LAMPS.forEach(l=>{l.lv=ease(l.lv,l.on?1:0,dtm,180);if(l.spot===st.spot&&k<8)U.uL.value[k++].set(l.u,l.v,l.lv*(.75+l.size/80))})}
+  U.uR.value=Math.max(0,st.r*(1+flick))*GL.pr;U.uMouse.value.set(p.x*GL.pr,(SH-p.y)*GL.pr);
+  GL.rd.render(GL.sc,GL.cam)}
+ else{stage.style.setProperty('--x',p.x+'px');stage.style.setProperty('--y',p.y+'px');stage.style.setProperty('--r',Math.max(0,st.r*(1+flick))+'px')}
+ const ox=p.x-st.D/2,oy=p.y-st.D/2;port.style.transform=`translate3d(${ox}px,${oy}px,0)`;portIn.style.transform=`translate3d(${-ox}px,${-oy}px,0)`;
+ cur.style.transform=`translate3d(${p.x}px,${p.y}px,0)`+(hoverH?' scale(2.2)':'');
+ const el=st.torch&&!inSecret&&!drag&&!st.moving?document.elementFromPoint(...toC(p.x,p.y)):null;const h=el&&el.closest?el.closest('.hot'):null;
+ if(h!==hoverH){hoverH=h;cur.classList.toggle('hov',!!h)}
+ const ls=!inSecret&&!drag&&!h?document.elementsFromPoint(...toC(p.x,p.y)):[];cur.classList.toggle('lmp',ls.some(x=>x.classList&&x.classList.contains('lsw')));
+ requestAnimationFrame(tick)}
+
+let hovering=false;
+/* ---------- 줌인 → 비밀 장면 (끊김 없이 이어지는 카메라 이동) ---------- */
+const scene=$('#scene'),secret=$('#secret'),vidLayer=$('#vidLayer'),back=$('#back');
+const VIDS={};const VSRC={};ALL.forEach(h=>{if(h.v){if(VSRC[h.v]){VIDS[h.id]=VSRC[h.v];return}const v=VSRC[h.v]=document.createElement('video');v.src=h.v;v.playsInline=true;v.loop=true;v.preload='auto';v.className='media';v.setAttribute('aria-label',h.t);VIDS[h.id]=v;v.load()}});
+let media=null,busy=false;
+const sm=(a,b,x)=>{x=Math.max(0,Math.min(1,(x-a)/(b-a)));return x*x*(3-2*x)};
+const DUR=2000;
+/* 클릭하면 3D 카메라가 그 가구 쪽으로 고개를 돌리며 화각을 좁혀 다가가고, 비밀 장면은 가구 자리에 붙은 채 함께 커진다 */
+function enter(h,b){if(busy||inSecret)return;busy=true;inSecret=true;document.body.classList.add('in-secret');
+ const y0=st.yaw+st.fy,p0=Math.max(PMIN,Math.min(PMAX,st.pitch+st.fp));let y1=h.u*360;y1+=Math.round((y0-y1)/360)*360;
+ const p1=90-180*h.pv,asp=SW/SH,wDeg=h.du*360*Math.sin(Math.PI*h.pv),hDeg=h.dv*180;
+ const fW=2*Math.atan(Math.tan(wDeg*1.08/2*Math.PI/180)/asp)*180/Math.PI,f1=Math.max(8,Math.min(VF,Math.max(hDeg*1.08,fW)));
+ media=VIDS[h.id]||Object.assign(document.createElement('div'),{className:'media pv',innerHTML:svgFor(h,true)});
+ media.style.opacity=0;vidLayer.append(media);
+ if(media.tagName==='VIDEO'){try{media.currentTime=0}catch(e){}media.pause();media.volume=1}
+ st.lit=true;$('#vB').style.opacity=0;st.anim=null;st.vel=0;
+ st.zoom={h,dir:1,t0:performance.now(),y0,p0,f0:VF,y1,p1,f1,played:false};whoosh()}
+function leave(){if(!inSecret||busy||!st.zoom)return;busy=true;secret.classList.remove('show');
+ const z=st.zoom;z.dir=-1;z.t0=performance.now();click(0);
+ if(media&&media.tagName==='VIDEO'&&st.sound){try{const v=media,t0=v.volume;let i=0;const f=setInterval(()=>{v.volume=Math.max(0,t0*(1-++i/10));if(i>=10)clearInterval(f)},DUR/14)}catch(e){}}}
+const _r1={},_r2={};
+function zoomStep(now){const z=st.zoom,k=Math.min(1,(now-z.t0)/DUR),e=z.dir>0?io(k):1-io(k);
+ const yaw=z.y0+(z.y1-z.y0)*e,pitch=z.p0+(z.p1-z.p0)*e,fov=z.f0+(z.f1-z.f0)*e;
+ if(GL){GL.cam.rotation.y=-Math.PI/2-yaw*Math.PI/180;GL.cam.rotation.x=pitch*Math.PI/180;GL.cam.fov=fov;GL.cam.updateProjectionMatrix();GL.cam.updateMatrixWorld();c3update()}
+ /* 비밀 장면: 가구가 화면에 그려지는 자리에 붙어서 커지다가, 마지막에 화면을 가득 채움 */
+ const h=z.h,W=SW,H=SH;let L=0,T=0,R=W,B=H;
+ if(project(h.u-h.du/2,h.pv-h.dv/2,_r1)&&project(h.u+h.du/2,h.pv+h.dv/2,_r2)&&_r2.x>_r1.x){L=_r1.x;T=_r1.y;R=_r2.x;B=_r2.y}
+ const q=sm(.72,1,e);L+=(0-L)*q;T+=(0-T)*q;R+=(W-R)*q;B+=(H-B)*q;
+ Object.assign(media.style,{left:L+'px',top:T+'px',width:(R-L)+'px',height:(B-T)+'px',opacity:sm(.3,.82,e)});
+ media.style.setProperty('--fe',(30*(1-sm(.55,1,e)))+'%');
+ if(z.dir>0&&!z.played&&e>.5&&media.tagName==='VIDEO'){z.played=true;media.play().catch(()=>{media.muted=true;media.play().catch(()=>{})})}
+ if(k>=1){
+  if(z.dir>0){secret.classList.add('show');back.focus();busy=false}
+  else{if(media.tagName==='VIDEO'){media.pause();media.volume=1}media.remove();media=null;st.zoom=null;
+   st.yaw=st.yawT=z.y0;st.pitch=st.pitchT=z.p0;st.fy=st.fp=0;if(GL){GL.cam.fov=VF;GL.cam.updateProjectionMatrix()}
+   $('#vB').style.opacity='';st.lit=false;inSecret=false;busy=false;document.body.classList.remove('in-secret');render()}}}
+back.onclick=leave;
+/* ---------- 컨트롤 ---------- */
+$('#rooms').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+ if(b.id==='prev')step(-1);else if(b.id==='next')step(1);else turnTo(+b.dataset.i)});
+function setTime(i){if(st.moving||i===st.time)return;st.time=i;moveTo(i,true);render()}
+$('#times').addEventListener('click',e=>{const b=e.target.closest('button');if(b)setTime(+b.dataset.i)});
+$('#snd').onclick=()=>{st.sound=!st.sound;render();click()};
+addEventListener('keydown',e=>{if(e.key==='Escape')return leave();if(inSecret||!$('#intro.gone'))return;
+ if(e.key==='ArrowRight')step(1);else if(e.key==='ArrowLeft')step(-1);
+ else if(e.key==='f'||e.key==='F'){st.torch=!st.torch;click(st.torch);render()}else if(e.key==='l'||e.key==='L'){const on=!LAMPS.every(l=>l.on);LAMPS.forEach(l=>l.on=on);click(on);render()}
+ else if(e.key==='t'||e.key==='T'){setTime((st.time+1)%TIMES.length)}});
+/* ---------- 인트로 / 로딩 ---------- */
+const intro=$('#intro'),enterB=$('#enter'),icur=$('#icur');
+intro.addEventListener('pointermove',e=>{icur.style.left=e.clientX+'px';icur.style.top=e.clientY+'px';const t=intro.querySelector('.ttl').getBoundingClientRect();intro.style.setProperty('--mx',(e.clientX-t.left)+'px');intro.style.setProperty('--my',(e.clientY-t.top)+'px')});
+onReady=()=>{const pc=Math.round(loadedN/SPOTS.length*100);enterB.textContent=pc<100?`불러오는 중 ${pc}%`:'손전등 켜고 들어가기';if(pc>=100){enterB.disabled=false;applyYaw()}};onReady();
+enterB.onclick=()=>{intro.classList.add('gone');click(1);const h=$('#hint');setTimeout(()=>h.style.opacity=.85,400);setTimeout(()=>h.style.opacity=0,9000)};
+st.yaw=st.yawT=SPOTS[0].rooms[0]*360;layout();render();requestAnimationFrame(tick);
+}
+</script>
+</body>
+</html>

@@ -61,7 +61,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 .pl.hl{filter:brightness(1.18) drop-shadow(0 0 6px rgba(255,220,140,.9)) drop-shadow(0 0 18px rgba(255,196,90,.55));transition:filter .35s ease}
 /* (Safari는 video에 CSS filter를 걸면 영상이 사라지므로 밝기·대비는 영상 파일에 직접 입힘) 영상 비밀: 손전등 안에서 늘 은은한 빛 무대 위에 또렷하게(깜빡임 없음) */
 .pl.hasv,.pl.hasv.hl{filter:none!important} /* Mac Chrome·Safari: 3D로 붙인 영상에 필터·확대를 걸면 영상이 사라짐 → 커서를 대도 영상 자체는 건드리지 않음 */
-.pl.hasv .pvid{-webkit-mask-image:none;mask-image:none}
+.pl.hasv .pvid{-webkit-mask-image:none;mask-image:none}.pl.hasv canvas.pvid{transition:transform .45s ease}.pl.hasv.hl canvas.pvid{transform:scale(1.12)}
 #pvHold{position:fixed;left:0;bottom:0;width:2px;height:2px;overflow:hidden;opacity:.01;pointer-events:none;z-index:0}#pvHold video{width:2px;height:2px}
 /* 확대하는 동안: 손전등 동그라미를 풀고, 클릭한 비밀만 가구 위에 남겨 함께 커지게 */
 #port.zooming{-webkit-mask-image:none!important;mask-image:none!important;border-radius:0!important;transform:none!important;width:100%!important;height:100%!important;opacity:1!important}

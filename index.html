@@ -59,10 +59,10 @@ button{font:inherit;color:inherit;cursor:pointer}
 .media.nomask{-webkit-mask-image:none!important;mask-image:none!important;will-change:opacity,transform;transform-origin:50% 50%}
 /* 손전등이 영상 비밀에 닿으면 은은하게 빛남(깜빡이지 않고 그대로 유지) */
 .pl.hl{filter:brightness(1.18) drop-shadow(0 0 6px rgba(255,220,140,.9)) drop-shadow(0 0 18px rgba(255,196,90,.55));transition:filter .35s ease}
-/* 영상 비밀: 손전등 안에서 늘 은은한 빛 무대 위에 또렷하게(깜빡임 없음) */
+/* (Safari는 video에 CSS filter를 걸면 영상이 사라지므로 밝기·대비는 영상 파일에 직접 입힘) 영상 비밀: 손전등 안에서 늘 은은한 빛 무대 위에 또렷하게(깜빡임 없음) */
 .pl.hasv,.pl.hasv.hl{filter:none}
-.pl.hasv .pvid{filter:brightness(1.12) contrast(1.25) saturate(1.3);-webkit-mask-image:radial-gradient(ellipse 50% 50% at 50% 50%,#000 55%,transparent 100%);mask-image:radial-gradient(ellipse 50% 50% at 50% 50%,#000 55%,transparent 100%);transition:transform .45s ease,filter .35s ease}
-.pl.hasv.hl .pvid{transform:scale(1.12);filter:brightness(1.22) contrast(1.3) saturate(1.4)}
+.pl.hasv .pvid{-webkit-mask-image:radial-gradient(ellipse 50% 50% at 50% 50%,#000 55%,transparent 100%);mask-image:radial-gradient(ellipse 50% 50% at 50% 50%,#000 55%,transparent 100%);transition:transform .45s ease}
+.pl.hasv.hl .pvid{transform:scale(1.12)}
 /* 확대하는 동안: 손전등 동그라미를 풀고, 클릭한 비밀만 가구 위에 남겨 함께 커지게 */
 #port.zooming{-webkit-mask-image:none!important;mask-image:none!important;border-radius:0!important;transform:none!important;width:100%!important;height:100%!important;opacity:1!important}
 #port.zooming #portIn{transform:none!important}

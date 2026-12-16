@@ -56,6 +56,19 @@ button{font:inherit;color:inherit;cursor:pointer}
 .lsw{position:absolute;left:30%;top:30%;width:40%;height:40%;border-radius:50%;border:0;padding:0;background:none;cursor:none;pointer-events:auto}
 .lsw:focus-visible{outline:2px dashed var(--acc);outline-offset:3px}
 .pl .lamp{transition:opacity .45s}
+.media.nomask{-webkit-mask-image:none!important;mask-image:none!important;will-change:opacity,transform;transform-origin:50% 50%}
+/* 손전등이 영상 비밀에 닿으면 은은하게 빛남(깜빡이지 않고 그대로 유지) */
+.pl.hl{filter:brightness(1.18) drop-shadow(0 0 6px rgba(255,220,140,.9)) drop-shadow(0 0 18px rgba(255,196,90,.55));transition:filter .35s ease}
+/* 영상 비밀: 손전등 안에서 늘 은은한 빛 무대 위에 또렷하게(깜빡임 없음) */
+.pl.hasv,.pl.hasv.hl{filter:none}
+.pl.hasv .pvid{filter:brightness(1.12) contrast(1.25) saturate(1.3);-webkit-mask-image:radial-gradient(ellipse 50% 50% at 50% 50%,#000 55%,transparent 100%);mask-image:radial-gradient(ellipse 50% 50% at 50% 50%,#000 55%,transparent 100%);transition:transform .45s ease,filter .35s ease}
+.pl.hasv.hl .pvid{transform:scale(1.12);filter:brightness(1.22) contrast(1.3) saturate(1.4)}
+/* 확대하는 동안: 손전등 동그라미를 풀고, 클릭한 비밀만 가구 위에 남겨 함께 커지게 */
+#port.zooming{-webkit-mask-image:none!important;mask-image:none!important;border-radius:0!important;transform:none!important;width:100%!important;height:100%!important;opacity:1!important}
+#port.zooming #portIn{transform:none!important}
+#port.zooming .pl{opacity:0}
+#port.zooming .pl.keep{opacity:1}
+.pvid{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;pointer-events:none;-webkit-mask-image:radial-gradient(ellipse 50% 50% at 50% 50%,#000 55%,transparent 100%);mask-image:radial-gradient(ellipse 50% 50% at 50% 50%,#000 55%,transparent 100%)}
 /* UI */
 .ui{position:fixed;z-index:5;display:flex;gap:10px;align-items:center;transition:opacity .5s}
 body.in-secret .ui,body.in-secret #hint{opacity:0!important;pointer-events:none}
@@ -162,11 +175,11 @@ const SPOTS=[
    {tm:0,r:[718,398,800,560],s:'butterflies',t:'잎사귀 나비 정원'},
    {tm:0,r:[790,612,1110,770],s:'pond',t:'티 테이블 호수'},
    {tm:0,r:[890,436,924,470],s:'sun',t:'조명 속 작은 해'},
-   {tm:0,r:[1250,458,1420,560],s:'climb',t:'이불 산 등반대',v:'video/bed.mp4'},
    {tm:0,r:[1495,378,1575,470],s:'clouds',t:'창밖 구름 공장'},
    {tm:0,r:[1466,488,1553,545],s:'forest',t:'서랍장 속 작은 숲'},
-   {tm:0,r:[148,442,215,505],s:'bees',t:'꽃병 속 꿀벌 파티'},
-   {tm:0,r:[194,500,234,518],s:'swim',t:'머그잔 온천'},
+   {tm:0,r:[150,442,214,488],s:'bees',t:'꽃병 속 꿀벌 파티'},
+   {tm:0,r:[127,492,185,529],hr:[118,480,194,538],s:'bees',t:'식탁 위 작은 회사',v:'video/desk.mp4',pvid:'video/desk_small.mp4'},
+   {tm:0,r:[467,462,519,485],hr:[452,450,532,492],s:'bees',t:'주방 디저트 가게',v:'video/kitchen.mp4',pvid:'video/kitchen_small.mp4'},
    {tm:0,r:[278,405,342,548],s:'penguins',t:'냉장고 속 펭귄 스케이트장'},
    {tm:0,r:[5,485,72,552],s:'books',t:'날아오르는 책들'},
    {tm:0,r:[38,382,150,440],s:'shadows',t:'벽 위 그림자 극장'},
@@ -176,15 +189,16 @@ const SPOTS=[
  {name:'밤',src:'img/night.jpg',hi:'img/night_hi.jpg',rooms:[.598,.75,.10,.265],
   lamps:[[906,452,40],[812,462,16],[1176,370,22],[1228,466,22],[1422,466,22],[1693,515,30],[258,468,22],[425,437,40]],
   hots:[
-   {tm:1,r:[792,472,940,570],s:'stars',t:'레코드판 별똥별'},
+   {tm:1,r:[792,490,940,570],s:'stars',t:'레코드판 별똥별'},
+   {tm:1,r:[819,451,875,479],hr:[806,440,888,486],s:'stars',t:'턴테이블 위 작은 공연',v:'video/turntable.mp4',pvid:'video/turntable_small.mp4'},
    {tm:1,r:[995,432,1122,505],s:'window',t:'TV 속 밤하늘 고래'},
    {tm:1,r:[718,398,800,560],s:'fireflies',t:'반딧불 마을'},
    {tm:1,r:[790,612,1110,770],s:'camp',t:'티 테이블 캠핑장'},
    {tm:1,r:[890,436,924,470],s:'moon',t:'조명 속 작은 달'},
-   {tm:1,r:[1250,458,1420,560],s:'sheep',t:'양 세는 침대'},
+   {tm:1,r:[1298,484,1358,511],hr:[1255,462,1412,556],s:'sheep',t:'이불 위 높이뛰기 대회',v:'video/bed.mp4',pvid:'video/bed_small.mp4'},
    {tm:1,r:[1495,378,1575,470],s:'snow',t:'창밖 첫눈 마을'},
    {tm:1,r:[1555,495,1660,615],s:'ghost',t:'안락의자 단골손님'},
-   {tm:1,r:[148,442,215,505],s:'bloom',t:'밤에만 피는 빛 꽃'},
+   {tm:1,r:[150,442,214,488],s:'bloom',t:'밤에만 피는 빛 꽃'},
    {tm:1,r:[345,372,592,432],s:'eyes',t:'찬장 속 눈동자들'},
    {tm:1,r:[530,440,570,480],s:'galaxy',t:'냄비 속 은하수'},
    {tm:1,r:[622,480,654,536],s:'sock',t:'빨래 바구니 양말 괴물'}
@@ -297,8 +311,11 @@ SPOTS.forEach((sp,si)=>{
 const ALL=SPOTS.flatMap(sp=>sp.hots);
 /* 화면 위 오버레이(단서 그림·클릭 영역·램프 빛): 구 위 위치를 매 프레임 화면 좌표로 투영 */
 const ITEMS=[];
-ALL.forEach(h=>{const d=document.createElement('div');d.className='pl';d.innerHTML=svgFor(h);portIn.append(d);ITEMS.push({el:d,spot:h.spot,tm:h.tm,u:h.u,v:h.pv,du:h.du,dv:h.dv,w:h.W,h:h.H});
- const b=document.createElement('button');b.className='hot pl';b.dataset.id=h.id;b.setAttribute('aria-label',h.t);portIn.append(b);ITEMS.push({el:b,spot:h.spot,tm:h.tm,u:h.u,v:h.pv,du:h.du,dv:h.dv,w:h.W,h:h.H})});
+ALL.forEach(h=>{const d=document.createElement('div');d.className='pl';
+ /* 영상이 있는 비밀은 손전등 속에 그 영상을 작게 미리 보여줌(소리 없이 반복) */
+ h.clueEl=d;if(h.pvid){d.classList.add('hasv');d.innerHTML=`<video class="pvid" src="${h.pvid}" muted loop playsinline autoplay preload="auto"></video>`;const pv=d.firstChild;pv.muted=true;pv.play&&pv.play().catch(()=>{})}else d.innerHTML=svgFor(h);portIn.append(d);ITEMS.push({el:d,spot:h.spot,tm:h.tm,u:h.u,v:h.pv,du:h.du,dv:h.dv,w:h.W,h:h.H});
+ const b=document.createElement('button');b.className='hot pl';b.dataset.id=h.id;b.setAttribute('aria-label',h.t);portIn.append(b);
+ const R=h.hr||h.r;ITEMS.push({el:b,spot:h.spot,tm:h.tm,u:(R[0]+R[2])/2/PW,v:(R[1]+R[3])/2/PH,du:(R[2]-R[0])/PW,dv:(R[3]-R[1])/PH,w:(R[2]-R[0])*4,h:(R[3]-R[1])*4})});
 /* 방 안의 조명: 클릭하면 하나씩 켜지고 꺼짐 */
 const LAMPS=[];
 SPOTS.forEach((sp,si)=>sp.lamps.forEach((l,li)=>{const d=document.createElement('div');d.className='pl';d.innerHTML=`<div class="lamp" style="left:50%;top:50%;width:100%;height:100%;opacity:0"></div><button class="lsw" data-l="${LAMPS.length}" aria-label="조명 켜기/끄기"></button>`;vL.append(d);const s=l[2]*2.4;
@@ -364,7 +381,7 @@ function c3update(){if(!C3)return;GL.cam.getWorldDirection(GL.fw);
  for(const it of ITEMS){if(!it.c3)continue;const a=2*Math.PI*it.u,t=Math.PI*it.v,dt=Math.cos(a)*Math.sin(t)*GL.fw.x+Math.cos(t)*GL.fw.y+Math.sin(a)*Math.sin(t)*GL.fw.z,vis=dt>.08;if(vis!==it.vis){it.vis=vis;it.el.style.visibility=vis?'':'hidden'}}const fp=.5*SH/Math.tan(GL.cam.fov*Math.PI/360),e=GL.cam.matrixWorldInverse.elements;
  const mt=`matrix3d(${ep(e[0])},${ep(-e[1])},${ep(e[2])},${ep(e[3])},${ep(e[4])},${ep(-e[5])},${ep(e[6])},${ep(e[7])},${ep(e[8])},${ep(-e[9])},${ep(e[10])},${ep(e[11])},${ep(e[12])},${ep(-e[13])},${ep(e[14])},${ep(e[15])})`;
  for(const {v,c} of C3){v.style.perspective=fp+'px';v.style.width=c.style.width=SW+'px';v.style.height=c.style.height=SH+'px';c.style.transform=`translateZ(${fp}px)${mt}translate(${SW/2}px,${SH/2}px)`}}
-const PMIN=-30,PMAX=20;
+const PMIN=-25,PMAX=82; /* 위로는 천장 끝까지, 아래로는 파노라마 바닥 끝(소파가 늘어나 일그러진 부분)이 보이기 전까지만 */
 function layout(){const se=document.getElementById('stage');SW=se.clientWidth||innerWidth;SH=se.clientHeight||innerHeight;const vw=SW,vh=SH,asp=vw/vh;
  portIn.style.width=SW+'px';portIn.style.height=SH+'px';
  VF=Math.min(78,2*Math.atan(Math.tan(57*Math.PI/180)/asp)*180/Math.PI);if(asp<1)VF=Math.min(100,2*Math.atan(Math.tan(38*Math.PI/180)/asp)*180/Math.PI);
@@ -435,15 +452,15 @@ function moveTo(si,soft){if(si===st.spot||st.moving||!GL&&false)return;const roo
 addEventListener('resize',layout);try{new ResizeObserver(()=>layout()).observe(document.getElementById('stage'))}catch(e){}
 /* ---------- 손전등 + 드래그 ---------- */
 const m={x:SW/2,y:SH/2},p={x:m.x,y:m.y};let hoverH=null,drag=null,inSecret=false;
-stage.addEventListener('pointerdown',e=>{if(st.moving)return;const [ex,ey]=lp(e);st.anim=null;st.vel=0;drag={x:ex,y0:ey,yaw:st.yawT,pitch:st.pitchT,moved:0,lt:performance.now(),ly:st.yawT};m.x=ex;m.y=ey;if(e.pointerType!=='mouse'){p.x=m.x;p.y=m.y}});
+stage.addEventListener('pointerdown',e=>{if(st.moving)return;const [ex,ey]=lp(e);st.anim=null;st.vel=0;st.velP=0;drag={x:ex,y0:ey,yaw:st.yawT,pitch:st.pitchT,moved:0,lt:performance.now(),ly:st.yawT};m.x=ex;m.y=ey;if(e.pointerType!=='mouse'){p.x=m.x;p.y=m.y}});
 addEventListener('pointermove',e=>{const [ex,ey]=lp(e);m.x=ex;m.y=ey;
  if(drag){const dx=ex-drag.x;drag.moved=Math.max(drag.moved,Math.abs(dx),Math.abs(ey-drag.y0));
-  if(drag.moved>6){const k=VF/SH*1.05,now=performance.now();st.yawT=drag.yaw-dx*k;st.pitchT=Math.max(PMIN,Math.min(PMAX,drag.pitch+(ey-drag.y0)*k));
-   const dtm=Math.max(1,now-drag.lt),inst=(st.yawT-drag.ly)/dtm;st.vel=st.vel*.6+inst*.4;drag.lt=now;drag.ly=st.yawT}}});
+  if(drag.moved>6){const k=VF/SH*1.05,now=performance.now();st.yawT=drag.yaw-dx*k;const pp=st.pitchT;st.pitchT=Math.max(PMIN,Math.min(PMAX,drag.pitch+(ey-drag.y0)*k));
+   const dtm=Math.max(1,now-drag.lt),inst=(st.yawT-drag.ly)/dtm;st.vel=st.vel*.6+inst*.4;st.velP=(st.velP||0)*.6+((st.pitchT-pp)/dtm)*.4;drag.lt=now;drag.ly=st.yawT}}});
 addEventListener('pointerup',e=>{if(!drag)return;const d=drag;drag=null;
- if(d.moved>6){if(performance.now()-d.lt>90)st.vel=0;st.vel=Math.max(-.6,Math.min(.6,st.vel));return}
+ if(d.moved>6){if(performance.now()-d.lt>90){st.vel=0;st.velP=0}st.vel=Math.max(-.6,Math.min(.6,st.vel));st.velP=Math.max(-.4,Math.min(.4,st.velP||0));return}
  st.vel=0;if(inSecret||e.target.closest('.ui'))return;
- const stack=document.elementsFromPoint(e.clientX,e.clientY),b=st.torch?hoverH:null,sw=stack.find(x=>x.classList&&x.classList.contains('lsw'));
+ const stack=document.elementsFromPoint(e.clientX,e.clientY),b=st.torch?(hoverH||stack.find(x=>x.classList&&x.classList.contains('hot')&&x.style.display!=='none')):null,sw=stack.find(x=>x.classList&&x.classList.contains('lsw'));
  if(b){enter(ALL.find(h=>h.id===b.dataset.id),b);return}
  if(sw){toggleLamp(+sw.dataset.l);return}
  if(e.target.closest('#stage')){st.torch=!st.torch;click(st.torch);render()}});
@@ -453,7 +470,7 @@ stage.addEventListener('wheel',e=>{e.preventDefault();if(st.moving)return;st.ani
 let last=performance.now();
 const ease=(cur,tgt,dtm,tau)=>cur+(tgt-cur)*(1-Math.exp(-dtm/tau));
 const io=k=>k<.5?4*k*k*k:1-Math.pow(-2*k+2,3)/2;
-function tick(now){const dtm=Math.min(100,now-last);last=now;
+function tick(now){const dtm=Math.min(100,now-last);last=now;if(typeof hovAudioStep==='function')hovAudioStep(dtm);
  if(st.zoom)zoomStep(now);
  if(!inSecret){
   if(st.move){const mv=st.move,k=Math.min(1,(now-mv.t0)/mv.D),e=io(k);
@@ -462,8 +479,9 @@ function tick(now){const dtm=Math.min(100,now-last);last=now;
    if(k>=1){st.spot=mv.si;U.map.value=SPOTS[mv.si].tex;U.uMix.value=0;U.uOff.value=0;st.yaw=st.yawT=mv.newYaw;st.fovK=0;st.move=null;st.moving=false;render()}
    if(GL){GL.cam.fov=VF+st.fovK;GL.cam.updateProjectionMatrix()}}
   else if(st.anim){const k=Math.min(1,(now-st.anim.t0)/st.anim.d),e=io(k);st.yawT=st.anim.a+(st.anim.b-st.anim.a)*e;st.pitchT=st.anim.pa+(st.anim.pb-st.anim.pa)*e;if(k>=1)st.anim=null}
-  else if(!drag&&Math.abs(st.vel)>.0005){st.yawT+=st.vel*dtm;st.vel*=Math.exp(-dtm/380)}
-  st.yaw=ease(st.yaw,st.yawT,dtm,st.anim?25:85);st.pitch=ease(st.pitch,st.pitchT,dtm,85);
+  else if(!drag&&(Math.abs(st.vel)>.0005||Math.abs(st.velP||0)>.0005)){st.yawT+=st.vel*dtm;st.vel*=Math.exp(-dtm/380);
+   st.pitchT=Math.max(PMIN,Math.min(PMAX,st.pitchT+(st.velP||0)*dtm));st.velP=(st.velP||0)*Math.exp(-dtm/380)}
+  st.yaw=ease(st.yaw,st.yawT,dtm,st.anim?25:85);st.pitch=ease(st.pitch,st.pitchT,dtm,110);
   /* 마우스 위치를 따라 시선이 살짝 움직이는 숨 쉬는 듯한 카메라 */
   const ty=drag?st.fy:(m.x/SW-.5)*4,tp=drag?st.fp:-(m.y/SH-.5)*2.4;st.fy=ease(st.fy,ty,dtm,500);st.fp=ease(st.fp,tp,dtm,500);
   applyYaw();
@@ -485,46 +503,51 @@ function tick(now){const dtm=Math.min(100,now-last);last=now;
  const ox=p.x-st.D/2,oy=p.y-st.D/2;port.style.transform=`translate3d(${ox}px,${oy}px,0)`;portIn.style.transform=`translate3d(${-ox}px,${-oy}px,0)`;
  cur.style.transform=`translate3d(${p.x}px,${p.y}px,0)`+(hoverH?' scale(2.2)':'');
  const el=st.torch&&!inSecret&&!drag&&!st.moving?document.elementFromPoint(...toC(p.x,p.y)):null;const h=el&&el.closest?el.closest('.hot'):null;
- if(h!==hoverH){hoverH=h;cur.classList.toggle('hov',!!h)}
+ if(h!==hoverH){if(hoverH){const o=ALL.find(x=>x.id===hoverH.dataset.id);o&&o.clueEl&&o.clueEl.classList.remove('hl');hovAudio(o,false)}hoverH=h;cur.classList.toggle('hov',!!h);if(h){const o=ALL.find(x=>x.id===h.dataset.id);o&&o.v&&o.clueEl&&o.clueEl.classList.add('hl');hovAudio(o,true)}} /* 노란 테두리는 영상이 있는 비밀(식탁·침대)에만 */
  const ls=!inSecret&&!drag&&!h?document.elementsFromPoint(...toC(p.x,p.y)):[];cur.classList.toggle('lmp',ls.some(x=>x.classList&&x.classList.contains('lsw')));
  requestAnimationFrame(tick)}
 
 let hovering=false;
 /* ---------- 줌인 → 비밀 장면 (끊김 없이 이어지는 카메라 이동) ---------- */
 const scene=$('#scene'),secret=$('#secret'),vidLayer=$('#vidLayer'),back=$('#back');
-const VIDS={};const VSRC={};ALL.forEach(h=>{if(h.v){if(VSRC[h.v]){VIDS[h.id]=VSRC[h.v];return}const v=VSRC[h.v]=document.createElement('video');v.src=h.v;v.playsInline=true;v.loop=true;v.preload='auto';v.className='media';v.setAttribute('aria-label',h.t);VIDS[h.id]=v;v.load()}});
+/* 영상 비밀에 커서를 대면 '눌러볼까?' 싶은 반짝 효과음(영상 소리 아님) */
+let chimeT=0;function hovAudio(o,on){if(!on||!o||!o.v||!st.sound||inSecret)return;const now=performance.now();if(now-chimeT<350)return;chimeT=now;try{AC();if(ac.state==='suspended')ac.resume();const t=ac.currentTime,out=ac.createGain();out.gain.value=.16;const lp=ac.createBiquadFilter();lp.type='lowpass';lp.frequency.value=6500;out.connect(lp).connect(ac.destination);
+ [[1760,0],[2349.3,.045],[3136,.09]].forEach(([f,d],i)=>{const o1=ac.createOscillator(),o2=ac.createOscillator(),g=ac.createGain();o1.type='sine';o2.type='triangle';o1.frequency.value=f;o2.frequency.value=f*2.01;const g2=ac.createGain();g2.gain.value=.18;o2.connect(g2).connect(g);o1.connect(g);g.connect(out);const s0=t+d,pk=i===2?.7:.55;g.gain.setValueAtTime(0,s0);g.gain.linearRampToValueAtTime(pk,s0+.012);g.gain.exponentialRampToValueAtTime(.0008,s0+(i===2?.32:.16));o1.start(s0);o2.start(s0);o1.stop(s0+.4);o2.stop(s0+.4)})}catch(e){}}
+function hovAudioStep(){}function hovAudioStop(){}
+const VIDS={};const VSRC={};ALL.forEach(h=>{if(h.v){if(VSRC[h.v]){VIDS[h.id]=VSRC[h.v];return}const v=VSRC[h.v]=document.createElement('video');v.src=h.v;v.playsInline=true;v.loop=true;v.preload='auto';v.className='media';v.setAttribute('aria-label',h.t);VIDS[h.id]=v;v.classList.add('nomask');Object.assign(v.style,{opacity:0,left:'0px',top:'0px',width:'100%',height:'100%'});vidLayer.append(v);v.load()}});
 let media=null,busy=false;
 const sm=(a,b,x)=>{x=Math.max(0,Math.min(1,(x-a)/(b-a)));return x*x*(3-2*x)};
-const DUR=2000;
+const DUR=1600;
 /* 클릭하면 3D 카메라가 그 가구 쪽으로 고개를 돌리며 화각을 좁혀 다가가고, 비밀 장면은 가구 자리에 붙은 채 함께 커진다 */
-function enter(h,b){if(busy||inSecret)return;busy=true;inSecret=true;document.body.classList.add('in-secret');
+function enter(h,b){if(busy||inSecret)return;busy=true;inSecret=true;hovAudioStop();document.body.classList.add('in-secret');
  const y0=st.yaw+st.fy,p0=Math.max(PMIN,Math.min(PMAX,st.pitch+st.fp));let y1=h.u*360;y1+=Math.round((y0-y1)/360)*360;
  const p1=90-180*h.pv,asp=SW/SH,wDeg=h.du*360*Math.sin(Math.PI*h.pv),hDeg=h.dv*180;
- const fW=2*Math.atan(Math.tan(wDeg*1.08/2*Math.PI/180)/asp)*180/Math.PI,f1=Math.max(8,Math.min(VF,Math.max(hDeg*1.08,fW)));
+ /* 가구가 화면 가운데에 크게 들어오도록(사진이 깨질 만큼 과하게 당기지는 않음) */
+ const fW=2*Math.atan(Math.tan(wDeg*1.5/2*Math.PI/180)/asp)*180/Math.PI,f1=Math.max(11,Math.min(VF,Math.max(hDeg*1.5,fW)));
  media=VIDS[h.id]||Object.assign(document.createElement('div'),{className:'media pv',innerHTML:svgFor(h,true)});
- media.style.opacity=0;vidLayer.append(media);
- if(media.tagName==='VIDEO'){try{media.currentTime=0}catch(e){}media.pause();media.volume=1}
- st.lit=true;$('#vB').style.opacity=0;st.anim=null;st.vel=0;
+ media.classList.add('nomask');Object.assign(media.style,{left:'0px',top:'0px',width:SW+'px',height:SH+'px',opacity:0,transform:'scale(1)'});media.style.setProperty('--fe','0%');if(media.parentNode!==vidLayer)vidLayer.append(media);
+ if(media.tagName==='VIDEO'){media.volume=1;media.muted=false;const pp=media.play();pp&&pp.catch(()=>{media.muted=true;media.play().catch(()=>{})})}
+ st.lit=true;port.classList.add('zooming');document.querySelectorAll('.pl.keep').forEach(x=>x.classList.remove('keep'));if(h.clueEl)h.clueEl.classList.add('keep');if(hoverH){hoverH=null}document.querySelectorAll('.pl.hl').forEach(x=>x.classList.remove('hl'));st.anim=null;st.vel=0;
  st.zoom={h,dir:1,t0:performance.now(),y0,p0,f0:VF,y1,p1,f1,played:false};whoosh()}
 function leave(){if(!inSecret||busy||!st.zoom)return;busy=true;secret.classList.remove('show');
- const z=st.zoom;z.dir=-1;z.t0=performance.now();click(0);
+ const z=st.zoom;z.dir=-1;z.fo=performance.now();click(0);
  if(media&&media.tagName==='VIDEO'&&st.sound){try{const v=media,t0=v.volume;let i=0;const f=setInterval(()=>{v.volume=Math.max(0,t0*(1-++i/10));if(i>=10)clearInterval(f)},DUR/14)}catch(e){}}}
 const _r1={},_r2={};
-function zoomStep(now){const z=st.zoom,k=Math.min(1,(now-z.t0)/DUR),e=z.dir>0?io(k):1-io(k);
- const yaw=z.y0+(z.y1-z.y0)*e,pitch=z.p0+(z.p1-z.p0)*e,fov=z.f0+(z.f1-z.f0)*e;
- if(GL){GL.cam.rotation.y=-Math.PI/2-yaw*Math.PI/180;GL.cam.rotation.x=pitch*Math.PI/180;GL.cam.fov=fov;GL.cam.updateProjectionMatrix();GL.cam.updateMatrixWorld();c3update()}
- /* 비밀 장면: 가구가 화면에 그려지는 자리에 붙어서 커지다가, 마지막에 화면을 가득 채움 */
- const h=z.h,W=SW,H=SH;let L=0,T=0,R=W,B=H;
- if(project(h.u-h.du/2,h.pv-h.dv/2,_r1)&&project(h.u+h.du/2,h.pv+h.dv/2,_r2)&&_r2.x>_r1.x){L=_r1.x;T=_r1.y;R=_r2.x;B=_r2.y}
- const q=sm(.72,1,e);L+=(0-L)*q;T+=(0-T)*q;R+=(W-R)*q;B+=(H-B)*q;
- Object.assign(media.style,{left:L+'px',top:T+'px',width:(R-L)+'px',height:(B-T)+'px',opacity:sm(.3,.82,e)});
- media.style.setProperty('--fe',(30*(1-sm(.55,1,e)))+'%');
- if(z.dir>0&&!z.played&&e>.5&&media.tagName==='VIDEO'){z.played=true;media.play().catch(()=>{media.muted=true;media.play().catch(()=>{})})}
- if(k>=1){
-  if(z.dir>0){secret.classList.add('show');back.focus();busy=false}
-  else{if(media.tagName==='VIDEO'){media.pause();media.volume=1}media.remove();media=null;st.zoom=null;
+/* 1) 카메라가 가구 쪽으로 다가감 → 2) 다 다가간 상태에서 영상이 화면 전체에 스르르 나타나며 재생
+   돌아갈 때는 영상이 먼저 사라진 뒤 카메라가 물러남 */
+function zoomStep(now){const z=st.zoom;
+ if(z.dir<0&&z.fo!=null){const f=Math.min(1,(now-z.fo)/550);media.style.opacity=1-sm(0,1,f);if(f<1)return;z.fo=null;z.t0=now;if(media.tagName==='VIDEO')media.pause()}
+ const k=Math.min(1,(now-z.t0)/DUR),e=z.dir>0?io(k):1-io(k);
+ if(!(z.dir>0&&k>=1)){const yaw=z.y0+(z.y1-z.y0)*e,pitch=z.p0+(z.p1-z.p0)*e,fov=z.f0+(z.f1-z.f0)*e;
+  if(GL){GL.cam.rotation.y=-Math.PI/2-yaw*Math.PI/180;GL.cam.rotation.x=pitch*Math.PI/180;GL.cam.fov=fov;GL.cam.updateProjectionMatrix();GL.cam.updateMatrixWorld();c3update()}}
+ Object.assign(media.style,{width:SW+'px',height:SH+'px'});
+ if(z.dir>0){
+  if(k>=.5&&!z.shown){z.shown=true;z.ft=now;if(media.tagName==='VIDEO'&&media.paused)media.play().catch(()=>{media.muted=true;media.play().catch(()=>{})})}
+  if(z.shown){const f=Math.min(1,(now-z.ft)/650),g=Math.min(1,(now-z.ft)/1500);media.style.opacity=sm(0,1,f);media.style.transform=`scale(${1+.07*(1-Math.pow(1-g,3))})`;if(f>=1&&busy){secret.classList.add('show');back.focus();busy=false}}
+  else media.style.opacity=0}
+ else if(k>=1){if(media.tagName==='VIDEO'){media.pause();media.volume=1;media.style.opacity=0;media.style.transform='scale(1)';try{media.currentTime=0}catch(e){}}else media.remove();media=null;st.zoom=null;
    st.yaw=st.yawT=z.y0;st.pitch=st.pitchT=z.p0;st.fy=st.fp=0;if(GL){GL.cam.fov=VF;GL.cam.updateProjectionMatrix()}
-   $('#vB').style.opacity='';st.lit=false;inSecret=false;busy=false;document.body.classList.remove('in-secret');render()}}}
+   port.classList.remove('zooming');document.querySelectorAll('.pl.keep').forEach(x=>x.classList.remove('keep'));st.lit=false;inSecret=false;busy=false;document.body.classList.remove('in-secret');render()}}
 back.onclick=leave;
 /* ---------- 컨트롤 ---------- */
 $('#rooms').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
